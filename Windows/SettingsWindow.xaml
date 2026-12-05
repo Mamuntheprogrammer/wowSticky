@@ -1,0 +1,153 @@
+<Window x:Class="WowSticky.Windows.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Settings" WindowStyle="SingleBorderWindow"
+        Background="#F3F3F3" ResizeMode="NoResize"
+        ShowInTaskbar="True" Topmost="True"
+        Width="470" Height="500" WindowStartupLocation="CenterScreen"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        FontFamily="Segoe UI"
+        PreviewKeyDown="Window_PreviewKeyDown">
+
+    <Window.Resources>
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Background" Value="#0067C0"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="14,7"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Name="Bd" Background="{TemplateBinding Background}"
+                                CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#005A9E"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#004E86"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SecondaryButton" TargetType="Button">
+            <Setter Property="Background" Value="#EDEDED"/>
+            <Setter Property="Foreground" Value="#1F1F1F"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="12,7"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Name="Bd" Background="{TemplateBinding Background}"
+                                CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#E0E0E0"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#D3D3D3"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="20,16,20,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="2,0,0,14">
+            <TextBlock Text="⚙" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"/>
+            <TextBlock Text="Settings" FontSize="20" FontWeight="SemiBold"
+                       Foreground="#1F1F1F" VerticalAlignment="Center"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="1">
+            <!-- Startup -->
+            <TextBlock Text="STARTUP" FontSize="10" FontWeight="Bold"
+                       Foreground="#0067C0" Margin="2,0,0,7"/>
+            <Border Background="White" CornerRadius="5" BorderThickness="1"
+                    BorderBrush="#E3E3E3" Padding="14,12" Margin="0,0,0,16">
+                <StackPanel>
+                    <CheckBox x:Name="LaunchCheck" Content="Launch WowSticky when Windows starts"
+                              FontSize="13" Foreground="#1F1F1F"
+                              Checked="LaunchCheck_Changed" Unchecked="LaunchCheck_Changed"/>
+                    <TextBlock Text="Runs quietly in the system tray when Windows signs in."
+                               FontSize="11" Foreground="#7A7A7A" Margin="24,5,0,0"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Shortcuts -->
+            <TextBlock Text="SHORTCUTS" FontSize="10" FontWeight="Bold"
+                       Foreground="#0067C0" Margin="2,0,0,7"/>
+            <Border Background="White" CornerRadius="5" BorderThickness="1"
+                    BorderBrush="#E3E3E3" Padding="14,12" Margin="0,0,0,16">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Show or hide all notes" Foreground="#1F1F1F" FontSize="12"
+                                   VerticalAlignment="Center"/>
+                        <Border Grid.Column="1" Background="#F0F0F0" CornerRadius="3"
+                                Padding="8,4" BorderThickness="1" BorderBrush="#DCDCDC">
+                            <TextBlock Text="Ctrl + Shift + W" Foreground="#1F1F1F" FontSize="11"
+                                       FontFamily="Consolas"/>
+                        </Border>
+                    </Grid>
+                    <TextBlock Text="Right-click a note for color, transparency and always-on-top."
+                               FontSize="11" Foreground="#7A7A7A" Margin="0,8,0,0"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Tools -->
+            <TextBlock Text="TOOLS" FontSize="10" FontWeight="Bold"
+                       Foreground="#0067C0" Margin="2,0,0,7"/>
+            <Border Background="White" CornerRadius="5" BorderThickness="1"
+                    BorderBrush="#E3E3E3" Padding="14,12">
+                <StackPanel>
+                    <Button Content="Open data folder" Style="{StaticResource SecondaryButton}"
+                            Click="OpenData_Click"/>
+                    <Button Content="Show the tutorial again" Style="{StaticResource SecondaryButton}"
+                            Click="Tutorial_Click" Margin="0,8,0,0"/>
+                    <Button Content="Reset all settings" Style="{StaticResource SecondaryButton}"
+                            Click="Reset_Click" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- Footer -->
+        <Grid Grid.Row="2" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="VersionText" FontSize="10" Foreground="#8A8A8A"
+                       VerticalAlignment="Center"/>
+            <Button Grid.Column="1" Content="Done" Style="{StaticResource PrimaryButton}"
+                    Click="Close_Click"/>
+        </Grid>
+    </Grid>
+</Window>

@@ -2,12 +2,13 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net9.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
 
     <!-- Developer Info -->
     <Company>Md. Abdullah Al Mamun</Company>
@@ -18,6 +19,17 @@
     <RepositoryUrl>https://github.com/Mamuntheprogrammer/WowSticky</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <Authors>Md. Abdullah Al Mamun</Authors>
+    <Version>2.1.0</Version>
+    <FileVersion>2.1.0.0</FileVersion>
+    <AssemblyVersion>2.1.0.0</AssemblyVersion>
+
+    <!-- Runtime behavior -->
+    <TieredPGO>true</TieredPGO>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <!-- WPF needs PerMonitorV2 from the manifest; the WinForms analyzer does
+         not know that this is a WPF-first app. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
 
     <!-- Size optimizations -->
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
@@ -26,7 +38,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.7" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
   </ItemGroup>
 
   <ItemGroup>

@@ -3,29 +3,38 @@ using WowSticky.Models;
 
 namespace WowSticky.Services;
 
-public class ReminderService
+/// <summary>
+/// Sweeps due reminders on a background timer (never on the UI thread) and
+/// advances the schedule before showing the popup, so a slow popup can never
+/// cause the same reminder to fire twice.
+/// </summary>
+public sealed class ReminderService : IDisposable
 {
     private readonly NoteService _noteService;
-    private readonly DispatcherTimer _timer;
+    private readonly Dispatcher _dispatcher;
+    private readonly Timer _timer;
     private Action<Note>? _onReminder;
+    private int _ticking;
 
-    public ReminderService(NoteService noteService)
+    public ReminderService(NoteService noteService, Dispatcher dispatcher)
     {
         _noteService = noteService;
-        _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
-        _timer.Tick += OnTick;
+        _dispatcher = dispatcher;
+        _timer = new Timer(OnTick, null, Timeout.Infinite, Timeout.Infinite);
     }
 
     public void Start(Action<Note> onReminder)
     {
         _onReminder = onReminder;
-        _timer.Start();
+        _timer.Change(TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(15));
     }
 
-    public void Stop() => _timer.Stop();
+    public void Stop() => _timer.Change(Timeout.Infinite, Timeout.Infinite);
 
-    private void OnTick(object? sender, EventArgs e)
+    private void OnTick(object? state)
     {
+        // A slow disk or a busy pool should not pile up ticks.
+        if (Interlocked.Exchange(ref _ticking, 1) == 1) return;
         try
         {
             var now = DateTime.Now;
@@ -33,26 +42,52 @@ public class ReminderService
 
             foreach (var note in notes)
             {
-                if (string.IsNullOrEmpty(note.ReminderNextAt)) continue;
-                if (!DateTime.TryParse(note.ReminderNextAt, out var nextAt)) continue;
-
-                if (now >= nextAt)
+                try
                 {
-                    _onReminder?.Invoke(note);
+                    if (string.IsNullOrEmpty(note.ReminderNextAt)) continue;
+                    if (!DateTime.TryParse(note.ReminderNextAt, out var nextAt)) continue;
+                    if (now < nextAt) continue;
+
                     var next = ComputeNextReminder(note.ReminderInterval, nextAt);
-                    _noteService.UpdateReminderNextAt(note.Id, next?.ToString("o"));
+                    if (next is null)
+                    {
+                        _noteService.DisableReminder(note.Id);
+                        note.ReminderEnabled = false;
+                        note.ReminderNextAt = null;
+                        note.ReminderInterval = "once";
+                    }
+                    else
+                    {
+                        _noteService.UpdateReminderNextAt(note.Id, next.Value.ToString("o"));
+                        note.ReminderNextAt = next.Value.ToString("o");
+                    }
+
+                    _dispatcher.BeginInvoke(new Action(() => _onReminder?.Invoke(note)));
+                }
+                catch
+                {
+                    // One broken reminder row must not starve the others.
                 }
             }
         }
-        catch { }
+        catch
+        {
+            // Database briefly busy: the next tick will retry.
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _ticking, 0);
+        }
     }
 
+    /// <summary>Next occurrence strictly after <paramref name="now"/>.</summary>
     public static DateTime? ComputeNextReminder(string interval, DateTime from)
     {
+        if (interval == "once") return null;
+
         var now = DateTime.Now;
         var next = from;
-
-        if (interval == "once") return null;
+        var guard = 0;
 
         do
         {
@@ -65,8 +100,13 @@ public class ReminderService
                 _ => next.AddDays(1)
             };
         }
-        while (next <= now);
+        while (next <= now && ++guard < 5000);
 
-        return next;
+        return next > now ? next : null;
+    }
+
+    public void Dispose()
+    {
+        _timer.Dispose();
     }
 }

@@ -2,30 +2,37 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
-        ShowInTaskbar="False" Topmost="True"
-        Width="280" Height="360" ResizeMode="NoResize"
-        Loaded="Window_Loaded">
+        ShowInTaskbar="False" ShowActivated="False" Topmost="False"
+        Width="320" Height="380" ResizeMode="NoResize"
+        MinWidth="320" MinHeight="300"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        Loaded="Window_Loaded" PreviewKeyDown="Window_PreviewKeyDown">
 
     <Window.Resources>
         <Style x:Key="NoteButton" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Width" Value="26"/>
-            <Setter Property="Height" Value="26"/>
-            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="FontSize" Value="12"/>
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border Name="Bd" Background="Transparent"
-                                CornerRadius="4" Padding="0"
+                                CornerRadius="5" Padding="0"
                                 HorizontalAlignment="Center" VerticalAlignment="Center"
-                                Width="26" Height="26">
+                                Width="30" Height="30">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#20FFFFFF"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#22000000"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#33000000"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -33,13 +40,153 @@
             </Setter>
         </Style>
 
-        <DropShadowEffect x:Key="ShadowEffect" BlurRadius="24" Opacity="0.35"
-                          ShadowDepth="4" Direction="315" Color="#000000"/>
+        <Style x:Key="FooterButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Width" Value="22"/>
+            <Setter Property="Height" Value="20"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Name="Bd" Background="Transparent" CornerRadius="3">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#22000000"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#33000000"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Swatch" TargetType="Button">
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Margin" Value="3"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="#33000000"/>
+            <Setter Property="Focusable" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Width="30" Height="30">
+                            <Border Name="SwatchBd" CornerRadius="4"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"/>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="SwatchBd" Property="BorderBrush" Value="#0067C0"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="OpacitySlider" TargetType="Slider">
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid VerticalAlignment="Center" Background="Transparent">
+                            <Border Height="4" CornerRadius="2" Background="#E0E0E0"/>
+                            <Track x:Name="PART_Track">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Height="4" CornerRadius="2"
+                                                        Background="#0067C0"/>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="Slider.IncreaseLarge" Focusable="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Background="Transparent"/>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Width="18" Height="18" Focusable="False">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Grid>
+                                                    <Ellipse Fill="White" Stroke="#0067C0"
+                                                             StrokeThickness="2"/>
+                                                </Grid>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DropShadowEffect x:Key="ShadowEffect" BlurRadius="16" Opacity="0.22"
+                          ShadowDepth="2" Direction="315" Color="#000000"/>
+
+        <Style TargetType="MenuItem">
+            <Setter Property="Padding" Value="10,6"/>
+        </Style>
     </Window.Resources>
 
     <Border Name="NoteBorder" CornerRadius="12" Padding="0"
-            BorderThickness="1" BorderBrush="Transparent"
-            Effect="{StaticResource ShadowEffect}">
+            Background="Transparent"
+            BorderThickness="1" BorderBrush="#D8D8D8">
+
+        <Border.ContextMenu>
+            <ContextMenu>
+                <MenuItem Header="Duplicate note" Click="Duplicate_Click"/>
+                <MenuItem Header="Copy all text" Click="CopyText_Click"/>
+                <Separator/>
+                <MenuItem x:Name="MenuAlwaysOnTop" Header="Always on top"
+                          IsCheckable="True" Click="MenuAlwaysOnTop_Click"/>
+                <MenuItem Header="Text size">
+                    <MenuItem Header="Smaller" Click="MenuFontDown_Click"/>
+                    <MenuItem Header="Larger" Click="MenuFontUp_Click"/>
+                    <MenuItem Header="Reset to 14" Click="MenuFontReset_Click"/>
+                </MenuItem>
+                <MenuItem Header="Note color">
+                    <MenuItem Header="Yellow" Tag="#FFE066" Click="MenuColor_Click"/>
+                    <MenuItem Header="Green" Tag="#8CE99A" Click="MenuColor_Click"/>
+                    <MenuItem Header="Blue" Tag="#74C0FC" Click="MenuColor_Click"/>
+                    <MenuItem Header="Pink" Tag="#FAA2C1" Click="MenuColor_Click"/>
+                    <MenuItem Header="Purple" Tag="#B197FC" Click="MenuColor_Click"/>
+                    <MenuItem Header="Orange" Tag="#FFA94D" Click="MenuColor_Click"/>
+                    <MenuItem Header="Teal" Tag="#66D9E8" Click="MenuColor_Click"/>
+                    <MenuItem Header="Red" Tag="#FF8787" Click="MenuColor_Click"/>
+                    <MenuItem Header="Off-white" Tag="#F5F0E8" Click="MenuColor_Click"/>
+                </MenuItem>
+                <MenuItem x:Name="MenuOpacity" Header="Transparency">
+                    <MenuItem Header="Solid (100%)" Tag="1" IsCheckable="True" Click="MenuOpacity_Click"/>
+                    <MenuItem Header="Slight (95%)" Tag="0.95" IsCheckable="True" Click="MenuOpacity_Click"/>
+                    <MenuItem Header="Light (85%)" Tag="0.85" IsCheckable="True" Click="MenuOpacity_Click"/>
+                    <MenuItem Header="Glass (75%)" Tag="0.75" IsCheckable="True" Click="MenuOpacity_Click"/>
+                </MenuItem>
+                <Separator/>
+                <MenuItem Header="Move to Trash" Click="Trash_Click"/>
+            </ContextMenu>
+        </Border.ContextMenu>
+
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -47,18 +194,29 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <!-- Title Bar -->
-            <Border Grid.Row="0" Background="#0A000000"
-                    CornerRadius="12,12,0,0" Padding="6,4"
+            <!-- Native-looking title bar, taller for easy dragging -->
+            <Border Name="HeaderBar" Grid.Row="0" Background="#F7F7F7"
+                    CornerRadius="12,12,0,0" Padding="8,0,8,6"
+                    Cursor="SizeAll"
                     MouseLeftButtonDown="TitleBar_MouseDown">
-                <Grid MinHeight="30">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="14"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Empty grip strip: the easiest place to grab and drag -->
+                    <Border Grid.Row="0" Background="Transparent"
+                            MouseLeftButtonDown="TitleBar_MouseDown"/>
+
+                <Grid Grid.Row="1" MinHeight="40">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="2,0,0,0">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal">
                         <Button Name="PinBtn" Content="📌" ToolTip="Pin note"
                                 Style="{StaticResource NoteButton}" Click="Pin_Click"/>
                         <Button Name="LockBtn" Content="🔒" ToolTip="Lock note"
@@ -67,115 +225,125 @@
                                 Style="{StaticResource NoteButton}" Click="Reminder_Click"/>
                     </StackPanel>
 
-                     <Grid Grid.Column="1" Margin="4,0">
-                         <TextBlock Name="TitlePlaceholder" Text="Untitled"
-                                    FontSize="12" FontWeight="SemiBold"
-                                    Opacity="0.4"
-                                    IsHitTestVisible="False"
-                                    VerticalAlignment="Center"
-                                    Padding="4,2" Margin="0"/>
-                         <TextBox Name="TitleBox"
-                                  FontSize="12" FontWeight="SemiBold"
-                                  Background="Transparent" BorderThickness="0"
-                                  TextChanged="Title_Changed"
-                                  VerticalAlignment="Center"
-                                  Padding="4,2"/>
-                     </Grid>
+                    <Grid Grid.Column="1" Margin="6,0">
+                        <TextBlock Name="TitlePlaceholder" Text="Untitled"
+                                   FontSize="13" FontWeight="SemiBold"
+                                   Opacity="0.45"
+                                   IsHitTestVisible="False"
+                                   VerticalAlignment="Center"
+                                   Padding="4,2" Margin="0"/>
+                        <TextBox Name="TitleBox"
+                                 FontSize="13" FontWeight="SemiBold"
+                                 Background="Transparent" BorderThickness="0"
+                                 TextChanged="Title_Changed"
+                                 VerticalAlignment="Center"
+                                 Padding="4,2"/>
+                    </Grid>
 
                     <StackPanel Grid.Column="2" Orientation="Horizontal">
-                        <Button Name="ColorBtn" Content="🎨" ToolTip="Change color"
+                        <Button Name="ColorBtn" Content="🎨" ToolTip="Color and transparency"
                                 Style="{StaticResource NoteButton}" Click="Color_Click"/>
-                        <Button Name="FontDownBtn" Content="−" ToolTip="Decrease font"
-                                Style="{StaticResource NoteButton}" Click="FontDown_Click"/>
-                        <TextBlock Name="FontSizeLabel" Text="14" FontSize="10"
-                                   VerticalAlignment="Center" Margin="1,0" Opacity="0.6"/>
-                        <Button Name="FontUpBtn" Content="+" ToolTip="Increase font"
-                                Style="{StaticResource NoteButton}" Click="FontUp_Click"/>
-                        <Button Name="TrashBtn" Content="🗑" ToolTip="Trash note"
+                        <Button Name="TrashBtn" Content="🗑" ToolTip="Move to Trash"
                                 Style="{StaticResource NoteButton}" Click="Trash_Click"/>
-                        <Button Name="AlwaysOnTopBtn" Content="📌" ToolTip="Always on top"
-                                Style="{StaticResource NoteButton}" Click="AlwaysOnTop_Click"/>
-                        <Button Name="MinBtn" Content="─" ToolTip="Minimize"
+                        <Button Name="MinBtn" Content="─" ToolTip="Hide note (restore from the tray)"
                                 Style="{StaticResource NoteButton}" Click="Minimize_Click"/>
-                        <Button Name="CloseBtn" Content="✕" ToolTip="Close"
+                        <Button Name="CloseBtn" Content="✕" ToolTip="Hide note"
                                 Style="{StaticResource NoteButton}" Click="Close_Click"/>
                     </StackPanel>
                 </Grid>
+                </Grid>
             </Border>
 
-            <!-- Content -->
-            <TextBox Name="ContentBox" Grid.Row="1"
-                     FontSize="14" Padding="16,12"
-                     Background="Transparent" BorderThickness="0"
-                     TextWrapping="Wrap" AcceptsReturn="True"
-                     VerticalScrollBarVisibility="Auto"
-                     TextChanged="Content_Changed"/>
+            <!-- Colored body: the only part that uses the note color -->
+            <Border Name="BodyArea" Grid.Row="1" Background="#FFE066">
+                <Grid>
+                    <TextBox Name="ContentBox"
+                             FontSize="14" Padding="16,12"
+                             Background="Transparent" BorderThickness="0"
+                             TextWrapping="Wrap" AcceptsReturn="True"
+                             VerticalScrollBarVisibility="Auto"
+                             TextChanged="Content_Changed"/>
 
-            <!-- Reminder Panel -->
-            <Border Name="ReminderPanel" Grid.Row="1" Visibility="Collapsed"
-                    Background="White" CornerRadius="10" Padding="14"
-                    VerticalAlignment="Top" Margin="10,8,10,0"
-                    BorderThickness="1.5" BorderBrush="#406366F1"
-                    Effect="{StaticResource ShadowEffect}">
-                <StackPanel>
-                    <TextBlock Text="Set Reminder" FontWeight="SemiBold" FontSize="13" Margin="0,0,0,8"/>
-                    <DatePicker Name="ReminderDatePicker" SelectedDateFormat="Short" Margin="0,2"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,6,0,2">
-                        <TextBox Name="ReminderHourBox" Text="12" Width="38"
-                                 FontSize="13" Padding="4,2"
-                                 HorizontalContentAlignment="Center"
-                                 MaxLength="2"/>
-                        <TextBlock Text=":" FontSize="16" VerticalAlignment="Center" Margin="3,0"/>
-                        <TextBox Name="ReminderMinuteBox" Text="00" Width="38"
-                                 FontSize="13" Padding="4,2"
-                                 HorizontalContentAlignment="Center"
-                                 MaxLength="2"/>
-                        <ComboBox Name="ReminderAmPmCombo" SelectedIndex="0"
-                                  Width="58" FontSize="13" Margin="6,0,0,0">
-                            <ComboBoxItem>AM</ComboBoxItem>
-                            <ComboBoxItem>PM</ComboBoxItem>
-                        </ComboBox>
-                    </StackPanel>
-                    <ComboBox Name="ReminderIntervalCombo" Margin="0,4" FontSize="13"
-                              SelectedIndex="0">
-                        <ComboBoxItem Content="Once" Tag="once"/>
-                        <ComboBoxItem Content="Daily" Tag="daily"/>
-                        <ComboBoxItem Content="Monthly (same day)" Tag="monthly"/>
-                        <ComboBoxItem Content="First Day of Month" Tag="firstday"/>
-                        <ComboBoxItem Content="Last Day of Month" Tag="lastday"/>
-                    </ComboBox>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
-                        <Border CornerRadius="5" Background="#DC4444" Margin="0,0,8,0">
-                            <Button Name="RemoveReminderBtn" Content="✕ Remove"
-                                    Padding="10,5" FontSize="12"
-                                    Foreground="White"
-                                    BorderThickness="0" Cursor="Hand"
-                                    Background="Transparent"
-                                    Click="RemoveReminder_Click"/>
-                        </Border>
-                        <Border CornerRadius="5" Background="#6366F1">
-                            <Button Name="SetReminderBtn" Content="✓ Set Reminder" Padding="12,5"
-                                    FontSize="12" FontWeight="Bold"
-                                    Foreground="White"
-                                    BorderThickness="0" Cursor="Hand"
-                                    Background="Transparent"
-                                    Click="SetReminder_Click"/>
-                        </Border>
-                    </StackPanel>
-                </StackPanel>
+                    <!-- Reminder Panel -->
+                    <Border Name="ReminderPanel" Visibility="Collapsed"
+                            Background="White" CornerRadius="10" Padding="14"
+                            VerticalAlignment="Top" Margin="10,8,10,0"
+                            BorderThickness="1.5" BorderBrush="#406366F1"
+                            Effect="{StaticResource ShadowEffect}">
+                        <StackPanel>
+                            <TextBlock Text="Set Reminder" FontWeight="SemiBold" FontSize="13" Margin="0,0,0,8"/>
+                            <DatePicker Name="ReminderDatePicker" SelectedDateFormat="Short" Margin="0,2"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,2">
+                                <TextBox Name="ReminderHourBox" Text="12" Width="38"
+                                         FontSize="13" Padding="4,2"
+                                         HorizontalContentAlignment="Center"
+                                         MaxLength="2"/>
+                                <TextBlock Text=":" FontSize="16" VerticalAlignment="Center" Margin="3,0"/>
+                                <TextBox Name="ReminderMinuteBox" Text="00" Width="38"
+                                         FontSize="13" Padding="4,2"
+                                         HorizontalContentAlignment="Center"
+                                         MaxLength="2"/>
+                                <ComboBox Name="ReminderAmPmCombo" SelectedIndex="0"
+                                          Width="58" FontSize="13" Margin="6,0,0,0">
+                                    <ComboBoxItem>AM</ComboBoxItem>
+                                    <ComboBoxItem>PM</ComboBoxItem>
+                                </ComboBox>
+                            </StackPanel>
+                            <ComboBox Name="ReminderIntervalCombo" Margin="0,4" FontSize="13"
+                                      SelectedIndex="0">
+                                <ComboBoxItem Content="Once" Tag="once"/>
+                                <ComboBoxItem Content="Daily" Tag="daily"/>
+                                <ComboBoxItem Content="Monthly (same day)" Tag="monthly"/>
+                                <ComboBoxItem Content="First Day of Month" Tag="firstday"/>
+                                <ComboBoxItem Content="Last Day of Month" Tag="lastday"/>
+                            </ComboBox>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                                <Border CornerRadius="5" Background="#DC4444" Margin="0,0,8,0">
+                                    <Button Name="RemoveReminderBtn" Content="✕ Remove"
+                                            Padding="10,5" FontSize="12"
+                                            Foreground="White"
+                                            BorderThickness="0" Cursor="Hand"
+                                            Background="Transparent"
+                                            Click="RemoveReminder_Click"/>
+                                </Border>
+                                <Border CornerRadius="5" Background="#6366F1">
+                                    <Button Name="SetReminderBtn" Content="✓ Set Reminder" Padding="12,5"
+                                            FontSize="12" FontWeight="Bold"
+                                            Foreground="White"
+                                            BorderThickness="0" Cursor="Hand"
+                                            Background="Transparent"
+                                            Click="SetReminder_Click"/>
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
             </Border>
 
-            <!-- Footer -->
-            <Border Grid.Row="2" Background="#0A000000"
-                    CornerRadius="0,0,12,12" Padding="12,4"
+            <!-- Native-looking footer -->
+            <Border Name="FooterBar" Grid.Row="2" Background="#F7F7F7"
+                    CornerRadius="0,0,12,12" Padding="12,6" MinHeight="28"
                     MouseLeftButtonDown="Footer_MouseDown">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Name="DateLabel" Grid.Column="0" FontSize="10" Opacity="0.4"/>
-                    <TextBlock Name="TitleLabel" Grid.Column="1" FontSize="10" Opacity="0.4"/>
+                    <TextBlock Name="DateLabel" Grid.Column="0" FontSize="10" Opacity="0.5"
+                               VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal"
+                                VerticalAlignment="Center" Margin="0,0,10,0">
+                        <Button Name="FontDownBtn" Content="−" ToolTip="Smaller text"
+                                Style="{StaticResource FooterButton}" Click="FontDown_Click"/>
+                        <TextBlock Name="FontSizeLabel" Text="14" FontSize="10"
+                                   VerticalAlignment="Center" MinWidth="16"
+                                   TextAlignment="Center" Opacity="0.6"/>
+                        <Button Name="FontUpBtn" Content="+" ToolTip="Larger text"
+                                Style="{StaticResource FooterButton}" Click="FontUp_Click"/>
+                    </StackPanel>
+                    <TextBlock Name="TitleLabel" Grid.Column="2" FontSize="10"
+                               Opacity="0.5" VerticalAlignment="Center"/>
                 </Grid>
             </Border>
 
@@ -270,6 +438,38 @@
                     </ControlTemplate>
                 </Thumb.Template>
             </Thumb>
+            <!-- Quick color and transparency picker -->
+            <Popup x:Name="ColorPopup"
+                   PlacementTarget="{Binding ElementName=ColorBtn}"
+                   Placement="Bottom" HorizontalOffset="-180" VerticalOffset="8"
+                   StaysOpen="False" AllowsTransparency="True"
+                   PopupAnimation="Fade">
+                <Border Background="White" BorderBrush="#D0D0D0" BorderThickness="1"
+                        CornerRadius="8" Padding="12" Margin="8">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="12" ShadowDepth="2"
+                                          Opacity="0.18" Direction="315" Color="#000000"/>
+                    </Border.Effect>
+                    <StackPanel>
+                        <TextBlock Text="Note color" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="#5D5D5D" Margin="2,0,0,6"/>
+                        <UniformGrid x:Name="ColorGrid" Columns="5"/>
+
+                        <Border Height="1" Background="#E8E8E8" Margin="0,10"/>
+
+                        <Grid Margin="2,0,2,2">
+                            <TextBlock Text="Transparency" FontSize="11" FontWeight="SemiBold"
+                                       Foreground="#5D5D5D"/>
+                            <TextBlock x:Name="OpacityValueText" Text="95%"
+                                       FontSize="11" FontWeight="SemiBold"
+                                       Foreground="#0067C0" HorizontalAlignment="Right"/>
+                        </Grid>
+                        <Slider x:Name="OpacitySlider" Minimum="40" Maximum="100"
+                                SmallChange="1" LargeChange="10"
+                                Style="{StaticResource OpacitySlider}"/>
+                    </StackPanel>
+                </Border>
+            </Popup>
         </Grid>
     </Border>
 </Window>

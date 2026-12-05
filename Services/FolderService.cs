@@ -26,14 +26,18 @@ public class FolderService
         return ReadFolders(cmd).FirstOrDefault();
     }
 
+    /// <summary>Windows paths are case-insensitive; match them that way.</summary>
     public Folder? GetByPath(string path)
     {
         using var conn = _db.CreateConnection();
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT * FROM folders WHERE name = @name AND archived = 0";
+        cmd.CommandText = "SELECT * FROM folders WHERE name = @name COLLATE NOCASE AND archived = 0";
         cmd.Parameters.AddWithValue("@name", path);
         return ReadFolders(cmd).FirstOrDefault();
     }
+
+    public Folder GetOrCreate(string path, string? color = null, string? icon = null)
+        => GetByPath(path) ?? Create(path, color, icon);
 
     public Folder Create(string name, string? color = null, string? icon = null)
     {
@@ -58,6 +62,16 @@ public class FolderService
         cmd.Parameters.AddWithValue("@updatedAt", folder.UpdatedAt);
         cmd.ExecuteNonQuery();
         return folder;
+    }
+
+    public void Touch(string id)
+    {
+        using var conn = _db.CreateConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE folders SET updatedAt = @updatedAt WHERE id = @id";
+        cmd.Parameters.AddWithValue("@id", id);
+        cmd.Parameters.AddWithValue("@updatedAt", DateTime.UtcNow.ToString("o"));
+        cmd.ExecuteNonQuery();
     }
 
     public void Delete(string id)

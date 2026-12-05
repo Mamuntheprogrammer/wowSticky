@@ -1,5 +1,6 @@
 using System.Media;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Threading;
 using WowSticky.Models;
 using WMedia = System.Windows.Media;
@@ -12,8 +13,11 @@ public partial class ReminderWindow : Window
     private readonly string _folderName;
     private readonly DispatcherTimer _ringTimer;
     private int _ringCount;
+    private bool _finished;
 
     public event Action<string>? Dismissed;
+    public event Action<string, int>? Snoozed;
+    public event Action<string>? OpenRequested;
 
     public string NoteId => _note.Id;
 
@@ -29,7 +33,7 @@ public partial class ReminderWindow : Window
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
-        TitleText.Text = string.IsNullOrEmpty(_note.Title) ? "Untitled" : _note.Title;
+        TitleText.Text = _note.DisplayTitle;
 
         var intervalLabel = _note.ReminderInterval switch
         {
@@ -56,7 +60,6 @@ public partial class ReminderWindow : Window
             if (WMedia.ColorConverter.ConvertFromString(_note.Color) is WMedia.Color bg)
             {
                 HeaderBorder.Background = new WMedia.SolidColorBrush(bg);
-                HeaderBorder.BorderBrush = new WMedia.SolidColorBrush(WMedia.Color.FromArgb(60, 255, 255, 255));
 
                 var fg = GetContrastBrush(bg);
                 TitleText.Foreground = fg;
@@ -87,15 +90,52 @@ public partial class ReminderWindow : Window
         catch { }
     }
 
-    private void Dismiss_Click(object sender, RoutedEventArgs e)
+    private void Finish(Action? before)
     {
+        if (_finished) return;
+        _finished = true;
         _ringTimer.Stop();
+        before?.Invoke();
         Dismissed?.Invoke(_note.Id);
         Close();
+    }
+
+    private void Dismiss_Click(object sender, RoutedEventArgs e) => Finish(null);
+
+    private void Close_Click(object sender, RoutedEventArgs e) => Finish(null);
+
+    private void Snooze_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string tag } ||
+            !int.TryParse(tag, out var minutes))
+            return;
+
+        Finish(() => Snoozed?.Invoke(_note.Id, minutes));
+    }
+
+    private void OpenNote_Click(object sender, RoutedEventArgs e)
+    {
+        Finish(() => OpenRequested?.Invoke(_note.Id));
+    }
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            Finish(null);
+            e.Handled = true;
+        }
     }
 
     private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         _ringTimer.Stop();
+
+        // Alt+F4 or the taskbar close must still tell the app to release the note.
+        if (!_finished)
+        {
+            _finished = true;
+            Dismissed?.Invoke(_note.Id);
+        }
     }
 }

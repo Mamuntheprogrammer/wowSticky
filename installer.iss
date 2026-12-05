@@ -2,7 +2,7 @@
 ; Md. Abdullah Al Mamun
 
 #define MyAppName "WowSticky"
-#define MyAppVersion "2.0"
+#define MyAppVersion "2.1"
 #define MyAppIcon "app.ico"
 #define MyAppPublisher "Md. Abdullah Al Mamun"
 #define MyAppURL "https://github.com/Mamuntheprogrammer"

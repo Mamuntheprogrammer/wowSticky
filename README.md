@@ -2,7 +2,7 @@
 
 **A sticky-note app that follows folders in Windows Explorer.**
 
-WowSticky lives in your system tray and automatically shows notes for whichever folder you're currently browsing in Explorer. Switch to a different folder your notes switch too.
+WowSticky lives in your system tray and automatically shows notes for whichever folder you're currently browsing in Explorer. Switch to a different folder and its notes appear; switch away and they hide. Notes feel native and stay fast, with colored note bodies on standard Windows chrome.
 
 ---
 
@@ -17,21 +17,25 @@ WowSticky lives in your system tray and automatically shows notes for whichever 
 ## Features
 
 | Feature | Description |
-|---|---|---|
-| **Folder-Aware** | Notes are linked to folders, switch folders in Explorer, notes follow |
-| **System Tray** | Runs quietly in the notification area; right-click for all controls |
-| **Drag & Resize** | Drag the title bar to move, grab any edge or corner to resize |
+|---|---|
+| **Folder-Aware** | Notes are linked to folders; switch folders in Explorer and notes follow |
+| **System Tray** | Runs quietly in the notification area; right-click for every control |
+| **Native Chrome** | Notes use standard Windows title and footer bars around a colored body |
+| **Drag & Resize** | Drag the top strip or footer to move; grab any edge or corner to resize |
 | **Pin & Lock** | Pin to lock position, Lock to make notes read-only |
-| **Color Palette** | 9 colors to choose from |
-| **Font Size** | Adjust text size from 12 to 24 |
+| **One-Click Colors** | 🎨 opens a picker with all 9 note colors — no cycling |
+| **Transparency** | Same picker has a slider to make the note body see-through |
+| **Font Size** | Adjust text size from 12 to 24, from the footer or right-click menu |
 | **Always on Top** | Toggle per-note always-on-top |
-| **Auto-Save** | Content saves automatically as you type |
+| **Auto-Save** | Content, color, size, and position save automatically |
 | **Global Hotkey** | `Ctrl+Shift+W` to show/hide all notes instantly |
-| **Auto-Startup** | Launches automatically with Windows |
-| **Single Instance** | Only one instance runs; double-launch shows existing notes |
-| **Reminders** | Set per-note reminders with date, time, and repeat options |
+| **Search** | Search titles and text across every folder's notes |
+| **Trash** | Deleted notes go to Trash and can be restored or removed forever |
+| **Explorer Menu** | Right-click a folder and choose **Create WowSticky note** |
+| **Reminders** | Per-note reminders with date, time, and repeat options |
 | **Notification Popup** | Full-screen reminder popup with ringing sound and note content |
-| **Tutorial** | Step-by-step walkthrough on first run (skippable) |
+| **Settings** | Startup toggle, tutorial replay, and reset options |
+| **Tutorial** | Ten-step walkthrough on first run (skippable) |
 
 ---
 
@@ -61,18 +65,20 @@ Reminders persist across app restarts and work even when notes are hidden.
 
 ## Tutorial
 
-On first launch, WowSticky shows an 8-step tutorial covering:
+On first launch, WowSticky shows a 10-step tutorial covering:
 
 1. **Folder-Aware Notes** — how notes follow folders
 2. **System Tray** — the control center
 3. **Pin & Lock** — position and edit locking
-4. **Colors & Font Size** — customization
+4. **Colors & Transparency** — the color picker and transparency slider
 5. **Drag & Resize** — window management
 6. **Auto-Save** — persistence
 7. **Keyboard Shortcut** — `Ctrl+Shift+W`
-8. **Trash** — deleting notes
+8. **Search Everywhere** — find notes across folders
+9. **Reminders** — never miss a note
+10. **Trash & Restore** — safe deletion
 
-The tutorial can be skipped at any time.
+The tutorial can be skipped at any time and replayed from Settings.
 
 ---
 
@@ -80,18 +86,18 @@ The tutorial can be skipped at any time.
 
 ### Requirements
 
-- Windows 10 / 11
-- [.NET 9 Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/9.0) (x64)
+- Windows 10 (64-bit) or Windows 11
+- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (x64)
 
 ### Installer
 
-1. Download `WowSticky-Setup-2.0.exe` from the [Releases](https://github.com/Mamuntheprogrammer/WowSticky/releases) page
+1. Download `WowSticky-Setup-2.1.exe` from the [Releases](https://github.com/Mamuntheprogrammer/WowSticky/releases) page
 2. Run the installer
 3. WowSticky starts automatically and adds itself to Windows startup
 
 ### Portable
 
-Download `WowSticky.exe` from `publish/` and run it directly (requires .NET 9 Runtime).
+Download `WowSticky.exe` from `publish/` and run it directly (requires the .NET 10 Desktop Runtime).
 
 ---
 
@@ -118,16 +124,21 @@ cd WowSticky
 # Build
 dotnet build -c Release
 
-# Publish single-file exe
+# Publish for the installer (framework-dependent, single file)
 dotnet publish -c Release -r win-x64 --self-contained false `
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
-  -o publish
+  -p:ReadyToRun=true -o publish
+
+# Or publish self-contained so no runtime is needed
+dotnet publish -c Release -r win-x64 --self-contained true `
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+  -p:ReadyToRun=true -o publish
 
 # Compile installer (requires Inno Setup 6)
 iscc installer.iss
 ```
 
-**Tech Stack:** .NET 9, WPF, WindowsForms, SQLite (Microsoft.Data.Sqlite), Inno Setup 6.
+**Tech Stack:** .NET 10, WPF, Windows Forms (tray), SQLite (Microsoft.Data.Sqlite), Inno Setup 6.
 
 ---
 
