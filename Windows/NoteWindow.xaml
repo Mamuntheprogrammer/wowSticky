@@ -254,6 +254,7 @@
                         <Button Name="ColorBtn" Content="🎨" ToolTip="Color and transparency"
                                 Style="{StaticResource NoteButton}" Click="Color_Click"/>
                         <Button Name="TrashBtn" Content="🗑" ToolTip="Move to Trash"
+                                AutomationProperties.Name="Delete note"
                                 Style="{StaticResource NoteButton}" Click="Trash_Click"/>
                         <Button Name="MinBtn" Content="─" ToolTip="Hide note (restore from the tray)"
                                 Style="{StaticResource NoteButton}" Click="Minimize_Click"/>

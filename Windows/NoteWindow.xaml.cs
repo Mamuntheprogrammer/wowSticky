@@ -1099,6 +1099,12 @@ public partial class NoteWindow : Window
 
     private void Trash_Click(object sender, RoutedEventArgs e)
     {
+        if (System.Windows.MessageBox.Show(this,
+                "Do you want to delete this note?\n\nIt moves to Trash, where you can restore it.",
+                "Delete note", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+                MessageBoxResult.No) != MessageBoxResult.Yes)
+            return;
+
         _trashRequested = true;
         IsTrashed = true;
         _saveTimer.Stop();
