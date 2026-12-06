@@ -20,7 +20,7 @@ public static class ExplorerIntegration
 
     public static void Register()
     {
-        var exe = Environment.ProcessPath;
+        var exe = AppPaths.LaunchTarget();
         if (string.IsNullOrEmpty(exe)) return;
 
         foreach (var (root, placeholder) in Locations)

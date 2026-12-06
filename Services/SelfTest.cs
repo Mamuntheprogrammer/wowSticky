@@ -33,7 +33,9 @@ public static class SelfTest
 
             // Note CRUD.
             var note = notes.Create(folder.Id, 100, 120);
-            notes.Update(note.Id, "Groceries", "milk\neggs", "#8CE99A", 16);
+            Check(note.Color == "#F5F0E8" && note.TextColor == "#000000",
+                "new notes default to off-white with black text", lines);
+            notes.Update(note.Id, "Groceries", "milk\neggs", "#8CE99A", 16, "#1864AB");
             notes.UpdateBounds(note.Id, 140, 160, 360, 400);
             notes.SetAlwaysOnTop(note.Id, false);
 
@@ -41,6 +43,7 @@ public static class SelfTest
             Check(loaded != null, "note loads", lines);
             Check(loaded!.Title == "Groceries" && loaded.Content.Contains("eggs"), "note text saved", lines);
             Check(loaded.Color == "#8CE99A" && loaded.FontSize == 16, "note color and font saved", lines);
+            Check(loaded.TextColor == "#1864AB", "text color saved", lines);
             Check(Math.Abs(loaded.XPosition - 140) < 0.01 && Math.Abs(loaded.Width - 360) < 0.01,
                 "note bounds saved", lines);
             Check(!loaded.AlwaysOnTop, "always-on-top saved", lines);
@@ -55,6 +58,8 @@ public static class SelfTest
             var copy = notes.Duplicate(note.Id);
             Check(notes.GetById(copy.Id) != null, "duplicate exists", lines);
             Check(copy.Title.EndsWith("(Copy)"), "duplicate is named as a copy", lines);
+            Check(copy.Color == "#8CE99A" && copy.TextColor == "#1864AB",
+                "duplicate keeps colors", lines);
             notes.DeletePermanently(copy.Id);
 
             // Reminders.
@@ -159,6 +164,7 @@ public static class SelfTest
                 foreach (var note in folderNotes)
                     lines.Add($"  NOTE {note.Id} title='{note.Title}' updated={note.UpdatedAt} " +
                               $"pos=({note.XPosition},{note.YPosition}) size=({note.Width},{note.Height}) " +
+                              $"color={note.Color} text={note.TextColor} opacity={note.Opacity:0.##} " +
                               $"ontop={note.AlwaysOnTop} pinned={note.Pinned} locked={note.Locked}");
             }
 

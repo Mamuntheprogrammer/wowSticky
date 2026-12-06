@@ -166,6 +166,7 @@
                     <MenuItem Header="Reset to 14" Click="MenuFontReset_Click"/>
                 </MenuItem>
                 <MenuItem Header="Note color">
+                    <MenuItem Header="Off-white" Tag="#F5F0E8" Click="MenuColor_Click"/>
                     <MenuItem Header="Yellow" Tag="#FFE066" Click="MenuColor_Click"/>
                     <MenuItem Header="Green" Tag="#8CE99A" Click="MenuColor_Click"/>
                     <MenuItem Header="Blue" Tag="#74C0FC" Click="MenuColor_Click"/>
@@ -174,7 +175,15 @@
                     <MenuItem Header="Orange" Tag="#FFA94D" Click="MenuColor_Click"/>
                     <MenuItem Header="Teal" Tag="#66D9E8" Click="MenuColor_Click"/>
                     <MenuItem Header="Red" Tag="#FF8787" Click="MenuColor_Click"/>
-                    <MenuItem Header="Off-white" Tag="#F5F0E8" Click="MenuColor_Click"/>
+                </MenuItem>
+                <MenuItem Header="Text color">
+                    <MenuItem Header="Black" Tag="#000000" Click="MenuTextColor_Click"/>
+                    <MenuItem Header="Dark gray" Tag="#4A4A4A" Click="MenuTextColor_Click"/>
+                    <MenuItem Header="Blue" Tag="#1864AB" Click="MenuTextColor_Click"/>
+                    <MenuItem Header="Green" Tag="#2B8A3E" Click="MenuTextColor_Click"/>
+                    <MenuItem Header="Red" Tag="#C92A2A" Click="MenuTextColor_Click"/>
+                    <MenuItem Header="Purple" Tag="#7C3AED" Click="MenuTextColor_Click"/>
+                    <MenuItem Header="White" Tag="#FFFFFF" Click="MenuTextColor_Click"/>
                 </MenuItem>
                 <MenuItem x:Name="MenuOpacity" Header="Transparency">
                     <MenuItem Header="Solid (100%)" Tag="1" IsCheckable="True" Click="MenuOpacity_Click"/>
@@ -182,6 +191,7 @@
                     <MenuItem Header="Light (85%)" Tag="0.85" IsCheckable="True" Click="MenuOpacity_Click"/>
                     <MenuItem Header="Glass (75%)" Tag="0.75" IsCheckable="True" Click="MenuOpacity_Click"/>
                 </MenuItem>
+                <MenuItem Header="Save as image…" Click="MenuExport_Click"/>
                 <Separator/>
                 <MenuItem Header="Move to Trash" Click="Trash_Click"/>
             </ContextMenu>
@@ -255,7 +265,7 @@
             </Border>
 
             <!-- Colored body: the only part that uses the note color -->
-            <Border Name="BodyArea" Grid.Row="1" Background="#FFE066">
+            <Border Name="BodyArea" Grid.Row="1" Background="#F5F0E8">
                 <Grid>
                     <TextBox Name="ContentBox"
                              FontSize="14" Padding="16,12"
@@ -334,6 +344,14 @@
                                VerticalAlignment="Center"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal"
                                 VerticalAlignment="Center" Margin="0,0,10,0">
+                        <Button Name="ExportBtn" Content="🖼" ToolTip="Save note as image"
+                                Style="{StaticResource FooterButton}"
+                                AutomationProperties.Name="Save as image"
+                                Margin="0,0,6,0" Click="Export_Click"/>
+                        <Button Name="SettingsBtn" Content="⚙" ToolTip="WowSticky settings"
+                                Style="{StaticResource FooterButton}"
+                                AutomationProperties.Name="Settings"
+                                Margin="0,0,8,0" Click="Settings_Click"/>
                         <Button Name="FontDownBtn" Content="−" ToolTip="Smaller text"
                                 Style="{StaticResource FooterButton}" Click="FontDown_Click"/>
                         <TextBlock Name="FontSizeLabel" Text="14" FontSize="10"
@@ -454,6 +472,12 @@
                         <TextBlock Text="Note color" FontSize="11" FontWeight="SemiBold"
                                    Foreground="#5D5D5D" Margin="2,0,0,6"/>
                         <UniformGrid x:Name="ColorGrid" Columns="5"/>
+
+                        <Border Height="1" Background="#E8E8E8" Margin="0,10"/>
+
+                        <TextBlock Text="Text color" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="#5D5D5D" Margin="2,0,0,6"/>
+                        <UniformGrid x:Name="TextColorGrid" Columns="4"/>
 
                         <Border Height="1" Background="#E8E8E8" Margin="0,10"/>
 

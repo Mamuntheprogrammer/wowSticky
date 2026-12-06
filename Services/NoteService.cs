@@ -31,6 +31,15 @@ public class NoteService
         return ReadNotes(cmd).FirstOrDefault();
     }
 
+    /// <summary>True when the database already contains a note (including trash).</summary>
+    public bool HasAnyNote()
+    {
+        using var conn = _db.CreateConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT EXISTS(SELECT 1 FROM notes)";
+        return Convert.ToInt64(cmd.ExecuteScalar()) != 0;
+    }
+
     public List<Note> GetPinned()
     {
         using var conn = _db.CreateConnection();
@@ -52,9 +61,9 @@ public class NoteService
         using var conn = _db.CreateConnection();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-            INSERT INTO notes (id, folderId, title, content, color, opacity, width, height,
+            INSERT INTO notes (id, folderId, title, content, color, textColor, opacity, width, height,
                 xPosition, yPosition, pinned, locked, alwaysOnTop, archived, trashed, fontSize, zIndex, createdAt, updatedAt)
-            VALUES (@id, @fid, @title, @content, @color, @opacity, @width, @height,
+            VALUES (@id, @fid, @title, @content, @color, @textColor, @opacity, @width, @height,
                 @x, @y, 0, 0, 1, 0, 0, 14, @z, @createdAt, @updatedAt)
             """;
         cmd.Parameters.AddWithValue("@id", note.Id);
@@ -62,6 +71,7 @@ public class NoteService
         cmd.Parameters.AddWithValue("@title", note.Title);
         cmd.Parameters.AddWithValue("@content", note.Content);
         cmd.Parameters.AddWithValue("@color", note.Color);
+        cmd.Parameters.AddWithValue("@textColor", note.TextColor);
         cmd.Parameters.AddWithValue("@opacity", note.Opacity);
         cmd.Parameters.AddWithValue("@width", note.Width);
         cmd.Parameters.AddWithValue("@height", note.Height);
@@ -74,7 +84,8 @@ public class NoteService
         return note;
     }
 
-    public void Update(string id, string? title = null, string? content = null, string? color = null, int? fontSize = null)
+    public void Update(string id, string? title = null, string? content = null, string? color = null,
+        int? fontSize = null, string? textColor = null)
     {
         using var conn = _db.CreateConnection();
         using var cmd = conn.CreateCommand();
@@ -84,6 +95,7 @@ public class NoteService
         if (title != null) sets.Add("title = @title");
         if (content != null) sets.Add("content = @content");
         if (color != null) sets.Add("color = @color");
+        if (textColor != null) sets.Add("textColor = @textColor");
         if (fontSize.HasValue) sets.Add("fontSize = @fontSize");
 
         cmd.CommandText = $"UPDATE notes SET {string.Join(", ", sets)} WHERE id = @id";
@@ -92,6 +104,7 @@ public class NoteService
         if (title != null) cmd.Parameters.AddWithValue("@title", title);
         if (content != null) cmd.Parameters.AddWithValue("@content", content);
         if (color != null) cmd.Parameters.AddWithValue("@color", color);
+        if (textColor != null) cmd.Parameters.AddWithValue("@textColor", textColor);
         if (fontSize.HasValue) cmd.Parameters.AddWithValue("@fontSize", fontSize.Value);
         cmd.ExecuteNonQuery();
     }
@@ -242,6 +255,8 @@ public class NoteService
             Title = string.IsNullOrEmpty(original.Title) ? "" : original.Title + " (Copy)",
             Content = original.Content,
             Color = original.Color,
+            TextColor = original.TextColor,
+            Opacity = original.Opacity,
             Width = original.Width,
             Height = original.Height,
             XPosition = original.XPosition + 24,
@@ -254,9 +269,9 @@ public class NoteService
         using var conn = _db.CreateConnection();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-            INSERT INTO notes (id, folderId, title, content, color, opacity, width, height,
+            INSERT INTO notes (id, folderId, title, content, color, textColor, opacity, width, height,
                 xPosition, yPosition, pinned, locked, alwaysOnTop, archived, trashed, fontSize, zIndex, createdAt, updatedAt)
-            VALUES (@id, @fid, @title, @content, @color, @opacity, @width, @height,
+            VALUES (@id, @fid, @title, @content, @color, @textColor, @opacity, @width, @height,
                 @x, @y, 0, 0, @onTop, 0, 0, @fs, @z, @createdAt, @updatedAt)
             """;
         cmd.Parameters.AddWithValue("@id", note.Id);
@@ -264,6 +279,7 @@ public class NoteService
         cmd.Parameters.AddWithValue("@title", note.Title);
         cmd.Parameters.AddWithValue("@content", note.Content);
         cmd.Parameters.AddWithValue("@color", note.Color);
+        cmd.Parameters.AddWithValue("@textColor", note.TextColor);
         cmd.Parameters.AddWithValue("@opacity", note.Opacity);
         cmd.Parameters.AddWithValue("@width", note.Width);
         cmd.Parameters.AddWithValue("@height", note.Height);
@@ -446,6 +462,7 @@ public class NoteService
             Title = reader.GetString(reader.GetOrdinal("title")),
             Content = reader.GetString(reader.GetOrdinal("content")),
             Color = reader.GetString(reader.GetOrdinal("color")),
+            TextColor = reader.GetString(reader.GetOrdinal("textColor")),
             Opacity = reader.GetDouble(reader.GetOrdinal("opacity")),
             Width = reader.GetDouble(reader.GetOrdinal("width")),
             Height = reader.GetDouble(reader.GetOrdinal("height")),

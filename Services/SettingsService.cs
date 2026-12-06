@@ -9,6 +9,9 @@ public sealed class AppSettings
     public bool TutorialCompleted { get; set; }
     public bool ShowStartupBalloon { get; set; } = true;
 
+    /// <summary>True once the fresh-install starter note has been created.</summary>
+    public bool FirstNoteCreated { get; set; }
+
     /// <summary>Last real folder shown, used to bring notes back on launch.</summary>
     public string? LastFolderPath { get; set; }
 }
@@ -81,6 +84,11 @@ public sealed class SettingsService
             if (string.IsNullOrWhiteSpace(exe) ||
                 string.Equals(Path.GetFileNameWithoutExtension(exe), "dotnet", StringComparison.OrdinalIgnoreCase))
                 return false;
+
+            // The small installer keeps .NET in a private "runtime" folder.
+            // Windows startup must go through the launcher so DOTNET_ROOT is
+            // set before the apphost looks for a runtime.
+            exe = AppPaths.LaunchTarget();
 
             key.SetValue(RunValueName, $"\"{exe}\"");
             return true;

@@ -25,7 +25,7 @@ public partial class SettingsWindow : Window
         _loading = false;
 
         var version = Assembly.GetExecutingAssembly().GetName().Version;
-        VersionText.Text = $"WowSticky {version?.ToString(3) ?? "2.1.0"}";
+        VersionText.Text = $"WowSticky {version?.ToString(3) ?? "2.2.0"}";
     }
 
     private void LaunchCheck_Changed(object sender, RoutedEventArgs e)

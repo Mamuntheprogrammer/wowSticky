@@ -86,6 +86,10 @@ public partial class App
         // Create the wake-up handle before any slow work, so a second launch
         // can always reach us.
         _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, "WowSticky-ShowEvent");
+
+        // A request left behind by a killed instance must not fire later.
+        try { if (File.Exists(RequestFile)) File.Delete(RequestFile); } catch { }
+
         Task.Run(ListenForShowSignal);
 
         try
@@ -104,6 +108,10 @@ public partial class App
                     _settingsService.Settings.ShowStartupBalloon = false;
                 }
 
+                // The installer's startup task writes the Run entry before the
+                // first launch (and removes it when unchecked), so take the
+                // first-run choice from there instead of always enabling it.
+                _settingsService.Settings.LaunchAtStartup = SettingsService.IsStartupRegistered();
                 SettingsService.ApplyStartup(_settingsService.Settings.LaunchAtStartup);
                 _settingsService.Save();
             }
@@ -112,16 +120,38 @@ public partial class App
             _folderService = new FolderService(_db);
             _noteService = new NoteService(_db);
 
-            SeedIfEmpty();
+            // Upgrades have notes but no FirstNoteCreated flag yet. Mark those
+            // as done so they never get an unexpected extra note. A fresh
+            // install (or a launch killed before the note was made) gets one.
+            var needsFirstNote = false;
+            if (!_settingsService.Settings.FirstNoteCreated)
+            {
+                if (_noteService.HasAnyNote())
+                {
+                    _settingsService.Settings.FirstNoteCreated = true;
+                    _settingsService.Save();
+                }
+                else
+                {
+                    needsFirstNote = true;
+                }
+            }
+
             CreateTrayIcon();
             ExplorerIntegration.Register();
 
             _reminderService = new ReminderService(_noteService, Dispatcher);
             _reminderService.Start(OnReminderTriggered);
 
-            _explorerWatcher = new ExplorerWatcher();
-            _explorerWatcher.FolderChanged += OnExplorerFolderChanged;
-            _explorerWatcher.Start();
+            // WOWSTICKY_NO_FOLDER_WATCH is a test hook: UI checks need a note to
+            // stay on screen while the test drives its buttons.
+            if (!string.Equals(Environment.GetEnvironmentVariable("WOWSTICKY_NO_FOLDER_WATCH"),
+                    "1", StringComparison.Ordinal))
+            {
+                _explorerWatcher = new ExplorerWatcher();
+                _explorerWatcher.FolderChanged += OnExplorerFolderChanged;
+                _explorerWatcher.Start();
+            }
 
             RegisterHotkey();
 
@@ -148,6 +178,12 @@ public partial class App
             }
 
             ShowTutorialIfNeeded();
+
+            // A fresh install starts with one empty note in the folder the
+            // person is looking at, so the app does not look like it only
+            // lives in the tray. On upgrades, existing notes stay untouched.
+            if (needsFirstNote && string.IsNullOrEmpty(newNotePath))
+                ScheduleFirstNote();
 
             if (!string.IsNullOrEmpty(newNotePath))
                 HandleNewNoteRequest(newNotePath);
@@ -220,20 +256,19 @@ public partial class App
     // ─── Single Instance ──────────────────────────────────────
 
     private static string RequestFile => Path.Combine(Log.AppDataDir, "request.txt");
+    private const string SearchRequest = "__search__";
 
     private static void SignalExistingInstance(string? newNotePath)
     {
-        if (!string.IsNullOrWhiteSpace(newNotePath))
+        try
         {
-            try
-            {
-                Directory.CreateDirectory(Log.AppDataDir);
-                File.WriteAllText(RequestFile, newNotePath);
-            }
-            catch (Exception ex)
-            {
-                Log.Error("new-note-request", ex);
-            }
+            Directory.CreateDirectory(Log.AppDataDir);
+            File.WriteAllText(RequestFile,
+                string.IsNullOrWhiteSpace(newNotePath) ? SearchRequest : newNotePath);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("instance-request", ex);
         }
 
         // The first instance may still be starting; retry briefly.
@@ -274,14 +309,15 @@ public partial class App
 
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    if (!string.IsNullOrEmpty(request))
+                    if (!string.IsNullOrEmpty(request) && request != SearchRequest)
                     {
                         HandleNewNoteRequest(request);
                         return;
                     }
 
-                    ShowBalloon("WowSticky", "Already running in the system tray.", 2200);
-                    ShowAllNotes();
+                    // Launching WowSticky again (shortcut or desktop icon) is a
+                    // request to find a note, not to start a second copy.
+                    OpenSearch();
                 }));
             }
             catch
@@ -461,7 +497,7 @@ public partial class App
         {
             if (args.Button == WinForms.MouseButtons.Left) ShowAllNotes();
         };
-        _trayIcon.DoubleClick += (_, _) => ShowAllNotes();
+        _trayIcon.DoubleClick += (_, _) => OpenSearch();
     }
 
     private static Drawing.Icon CreateAppIcon()
@@ -664,6 +700,7 @@ public partial class App
         var window = new NoteWindow(_noteService, note);
         window.Dismissed += OnNoteDismissed;
         window.DuplicateRequested += OnNoteDuplicateRequested;
+        window.SettingsRequested += OpenSettings;
 
         _noteWindows[note.Id] = window;
         window.Closed += (_, _) => _noteWindows.Remove(note.Id);
@@ -713,7 +750,7 @@ public partial class App
     }
 
     /// <summary>Creates a note for a folder supplied by the Explorer context menu.</summary>
-    private void HandleNewNoteRequest(string? path)
+    private bool HandleNewNoteRequest(string? path)
     {
         try
         {
@@ -732,10 +769,12 @@ public partial class App
             OpenFolderNotes(folder);
             ShowNoteById(note.Id, activate: true);
             UpdateTrayState();
+            return true;
         }
         catch (Exception ex)
         {
             Log.Error("new-note-request", ex);
+            return false;
         }
     }
 
@@ -847,6 +886,15 @@ public partial class App
         _searchWindow = window;
         window.Show();
         window.Activate();
+
+        // Make the overview win the foreground race when it is opened from a
+        // second launch or the tray, without leaving the window topmost.
+        try
+        {
+            window.Topmost = true;
+            window.Topmost = false;
+        }
+        catch { }
     }
 
     private void OpenTrash()
@@ -911,20 +959,27 @@ public partial class App
         _settingsService.Save();
     }
 
-    // ─── Seed ─────────────────────────────────────────────────
-
-    private void SeedIfEmpty()
+    /// <summary>
+    /// Waits briefly for the Explorer watcher to report the active folder, then
+    /// creates one empty note there. Used only on a fresh install.
+    /// </summary>
+    private void ScheduleFirstNote()
     {
-        if (_folderService.GetAll().Count > 0) return;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(800) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            if (_stopping || _noteWindows.Count > 0) return;
 
-        var desktopPath = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
-        if (string.IsNullOrWhiteSpace(desktopPath)) desktopPath = "Desktop";
-
-        var desktop = _folderService.GetOrCreate(desktopPath, "#6366f1", "folder");
-        _noteService.Create(desktop.Id, 150, 150);
-
-        var cDrive = _folderService.GetOrCreate("C:\\", "#818CF8", "folder");
-        _noteService.Create(cDrive.Id, 150, 300);
+            var path = _explorerWatcher?.CurrentPath ?? GetFallbackFolder();
+            if (string.IsNullOrWhiteSpace(path)) path = "C:\\";
+            if (HandleNewNoteRequest(path))
+            {
+                _settingsService.Settings.FirstNoteCreated = true;
+                _settingsService.Save();
+            }
+        };
+        timer.Start();
     }
 
     // ─── Shutdown ─────────────────────────────────────────────

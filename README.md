@@ -24,7 +24,10 @@ WowSticky lives in your system tray and automatically shows notes for whichever 
 | **Drag & Resize** | Drag the top strip or footer to move; grab any edge or corner to resize |
 | **Pin & Lock** | Pin to lock position, Lock to make notes read-only |
 | **One-Click Colors** | 🎨 opens a picker with all 9 note colors — no cycling |
+| **Text Color** | Pick a separate text color, with black as the default |
 | **Transparency** | Same picker has a slider to make the note body see-through |
+| **Export Image** | Save just the note body as a PNG with a tiny WowSticky stamp |
+| **Settings Anywhere** | Gear button in the note footer opens Settings |
 | **Font Size** | Adjust text size from 12 to 24, from the footer or right-click menu |
 | **Always on Top** | Toggle per-note always-on-top |
 | **Auto-Save** | Content, color, size, and position save automatically |
@@ -86,18 +89,26 @@ The tutorial can be skipped at any time and replayed from Settings.
 
 ### Requirements
 
-- Windows 10 (64-bit) or Windows 11
-- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (x64)
+- Windows 10 version 2004 (64-bit) or Windows 11
+- No separate .NET install. The small installer downloads the .NET 10 Desktop Runtime automatically when it is missing.
 
-### Installer
+### Small installer (about 4 MB)
 
-1. Download `WowSticky-Setup-2.1.exe` from the [Releases](https://github.com/Mamuntheprogrammer/WowSticky/releases) page
-2. Run the installer
-3. WowSticky starts automatically and adds itself to Windows startup
+1. Download `WowSticky-Setup-2.2.exe` from the [Releases](https://github.com/Mamuntheprogrammer/WowSticky/releases) page
+2. Run the installer (per-user, no administrator rights needed)
+3. It downloads the .NET 10 runtime on the first install only, then starts WowSticky
+4. The installer adds a Start menu shortcut, an optional desktop shortcut, and an optional startup entry
+5. On a fresh install, the tutorial opens first; closing it leaves one empty note in the folder you were using
+
+This installer needs an internet connection the first time. If the target PC is offline, use the offline installer below.
+
+### Offline installer (about 50 MB)
+
+Download `WowSticky-Setup-2.2-Offline.exe` instead. It contains the .NET runtime, so it installs without downloading anything.
 
 ### Portable
 
-Download `WowSticky.exe` from `publish/` and run it directly (requires the .NET 10 Desktop Runtime).
+The self-contained `publish/` folder from the offline build can be copied to another PC and run directly; nothing needs to be installed. The small build's `publish-fd/` folder needs a .NET 10 Desktop Runtime.
 
 ---
 
@@ -116,7 +127,7 @@ The About dialog includes clickable links and a **Copy** button for the email ad
 
 ## Build from Source
 
-```bash
+```powershell
 # Clone
 git clone https://github.com/Mamuntheprogrammer/WowSticky.git
 cd WowSticky
@@ -124,18 +135,22 @@ cd WowSticky
 # Build
 dotnet build -c Release
 
-# Publish for the installer (framework-dependent, single file)
-dotnet publish -c Release -r win-x64 --self-contained false `
-  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
-  -p:ReadyToRun=true -o publish
+# Small/online installer payload (framework-dependent, about 3 MB)
+dotnet publish -c Release -r win-x64 --self-contained false -o publish-fd
 
-# Or publish self-contained so no runtime is needed
-dotnet publish -c Release -r win-x64 --self-contained true `
-  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
-  -p:ReadyToRun=true -o publish
+# Offline installer payload (self-contained, about 157 MB before compression)
+dotnet publish -c Release -r win-x64 --self-contained true -o publish `
+  -p:PublishReadyToRun=false
 
-# Compile installer (requires Inno Setup 6)
+# Tiny launcher used by the small installer
+New-Item -ItemType Directory -Force installer\launcher | Out-Null
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" `
+  /nologo /target:winexe /platform:x64 /optimize+ /win32icon:app.ico `
+  /out:installer\launcher\WowStickyLauncher.exe tools\launcher\WowStickyLauncher.cs
+
+# Compile installers (requires Inno Setup 6)
 iscc installer.iss
+iscc installer-offline.iss
 ```
 
 **Tech Stack:** .NET 10, WPF, Windows Forms (tray), SQLite (Microsoft.Data.Sqlite), Inno Setup 6.

@@ -19,9 +19,10 @@
     <RepositoryUrl>https://github.com/Mamuntheprogrammer/WowSticky</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <Authors>Md. Abdullah Al Mamun</Authors>
-    <Version>2.1.0</Version>
-    <FileVersion>2.1.0.0</FileVersion>
-    <AssemblyVersion>2.1.0.0</AssemblyVersion>
+    <Version>2.2.0</Version>
+    <FileVersion>2.2.0.0</FileVersion>
+    <AssemblyVersion>2.2.0.0</AssemblyVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
 
     <!-- Runtime behavior -->
     <TieredPGO>true</TieredPGO>
@@ -43,6 +44,12 @@
 
   <ItemGroup>
     <EmbeddedResource Include="icons\Square44x44Logo.targetsize-32.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Built separately with the .NET Framework compiler; it is not part of
+         the WPF app itself. -->
+    <Compile Remove="tools\launcher\**" />
   </ItemGroup>
 
 </Project>

@@ -1,10 +1,12 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using WowSticky.Models;
@@ -35,7 +37,15 @@ public partial class NoteWindow : Window
         };
 
     private static readonly string[] PaletteOrder =
-        ["#FFE066", "#8CE99A", "#74C0FC", "#FAA2C1", "#B197FC", "#FFA94D", "#66D9E8", "#FF8787", "#F5F0E8"];
+        ["#F5F0E8", "#FFE066", "#8CE99A", "#74C0FC", "#FAA2C1", "#B197FC", "#FFA94D", "#66D9E8", "#FF8787"];
+
+    private static readonly (string hex, string name)[] TextPalette =
+    [
+        ("#000000", "Black"), ("#4A4A4A", "Dark gray"),
+        ("#FFFFFF", "White"), ("#C92A2A", "Red"),
+        ("#1864AB", "Blue"), ("#2B8A3E", "Green"),
+        ("#7C3AED", "Purple"), ("#8A5A00", "Brown")
+    ];
 
     private readonly NoteService _noteService;
     private readonly Note _note;
@@ -43,8 +53,10 @@ public partial class NoteWindow : Window
     private readonly DispatcherTimer _geometryTimer;
     private readonly object _writeGate = new();
     private readonly Dictionary<string, (System.Windows.Controls.Button Swatch, TextBlock Check)> _colorSwatches = new();
+    private readonly Dictionary<string, (System.Windows.Controls.Button Swatch, TextBlock Check)> _textSwatches = new();
     private readonly DispatcherTimer _opacitySaveTimer;
     private bool _syncingOpacityUi;
+    private bool _opacityUiReady;
     private double _pendingOpacity;
 
     private bool _saving;
@@ -94,7 +106,23 @@ public partial class NoteWindow : Window
 
         ReminderDatePicker.DisplayDateStart = DateTime.Today;
         BuildColorFlyout();
-        ColorPopup.Opened += (_, _) => RefreshColorFlyout();
+        BuildTextColorFlyout();
+        ColorPopup.Opened += (_, _) =>
+        {
+            RefreshColorFlyout();
+
+            // A Slider inside a Popup is only templated on first open. Let that
+            // layout settle, then sync the value once before accepting input.
+            if (_opacityUiReady) return;
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+            {
+                _syncingOpacityUi = true;
+                OpacitySlider.Value = _note.Opacity * 100;
+                _syncingOpacityUi = false;
+                OpacityValueText.Text = $"{Math.Round(_note.Opacity * 100)}%";
+                _opacityUiReady = true;
+            }));
+        };
 
         OpacitySlider.ValueChanged += OpacitySlider_ValueChanged;
         _syncingOpacityUi = true;
@@ -105,6 +133,7 @@ public partial class NoteWindow : Window
 
     public event Action<string>? Dismissed;
     public event Action<Note>? DuplicateRequested;
+    public event Action? SettingsRequested;
 
     public string NoteId => _note.Id;
     public bool IsTrashed { get; private set; }
@@ -260,8 +289,6 @@ public partial class NoteWindow : Window
 
     private void ApplyTheme()
     {
-        var palette = NotePalette.TryGetValue(_note.Color, out var p) ? p : NotePalette["#FFE066"];
-        var bodyFg = ParseColor(p.fg);
         var chrome = ParseColor(DarkChrome ? "#2B2B2B" : "#F7F7F7");
         var chromeFg = ParseColor(DarkChrome ? "#F2F2F2" : "#1F1F1F");
 
@@ -277,8 +304,9 @@ public partial class NoteWindow : Window
         TitleLabel.Foreground = chromeFg;
         FontSizeLabel.Foreground = chromeFg;
 
-        ContentBox.Foreground = bodyFg;
-        ContentBox.CaretBrush = bodyFg;
+        var textColor = ParseColor(_note.TextColor);
+        ContentBox.Foreground = textColor;
+        ContentBox.CaretBrush = textColor;
 
         foreach (var button in new[]
                  {
@@ -576,7 +604,7 @@ public partial class NoteWindow : Window
                 Text = "✓",
                 FontSize = 13,
                 FontWeight = FontWeights.Bold,
-                Foreground = ParseColor(NotePalette.TryGetValue(hex, out var p) ? p.fg : "#1A1A1A"),
+                Foreground = ParseColor(NotePalette.TryGetValue(hex, out var p) ? p.fg : "#000000"),
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
                 VerticalAlignment = System.Windows.VerticalAlignment.Center,
                 Visibility = Visibility.Collapsed,
@@ -602,14 +630,50 @@ public partial class NoteWindow : Window
             _colorSwatches[hex] = (swatch, check);
             ColorGrid.Children.Add(swatch);
         }
+    }
 
+    private void BuildTextColorFlyout()
+    {
+        foreach (var (hex, name) in TextPalette)
+        {
+            var check = new TextBlock
+            {
+                Text = "✓",
+                FontSize = 13,
+                FontWeight = FontWeights.Bold,
+                Foreground = ParseColor(hex is "#FFFFFF" or "#F5F0E8" ? "#000000" : "#FFFFFF"),
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                VerticalAlignment = System.Windows.VerticalAlignment.Center,
+                Visibility = Visibility.Collapsed,
+                IsHitTestVisible = false
+            };
+
+            var swatch = new System.Windows.Controls.Button
+            {
+                Style = (Style)FindResource("Swatch"),
+                Background = ParseColor(hex),
+                BorderBrush = ParseColor("#33000000"),
+                BorderThickness = new Thickness(1),
+                ToolTip = name,
+                Content = check
+            };
+            System.Windows.Automation.AutomationProperties.SetName(swatch, "Text color " + name);
+            swatch.Click += (_, _) =>
+            {
+                SetTextColor(hex);
+                ColorPopup.IsOpen = false;
+            };
+
+            _textSwatches[hex] = (swatch, check);
+            TextColorGrid.Children.Add(swatch);
+        }
     }
 
     private void OpacitySlider_ValueChanged(object sender,
         RoutedPropertyChangedEventArgs<double> e)
     {
         OpacityValueText.Text = $"{Math.Round(e.NewValue)}%";
-        if (_syncingOpacityUi) return;
+        if (_syncingOpacityUi || !_opacityUiReady) return;
         SetOpacity(e.NewValue / 100.0);
     }
 
@@ -619,6 +683,14 @@ public partial class NoteWindow : Window
         {
             var selected = string.Equals(hex, _note.Color, StringComparison.OrdinalIgnoreCase);
             swatch.BorderThickness = new Thickness(selected ? 2 : 1);
+            swatch.BorderBrush = ParseColor(selected ? "#0067C0" : "#33000000");
+            check.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        foreach (var (hex, (swatch, check)) in _textSwatches)
+        {
+            var selected = string.Equals(hex, _note.TextColor, StringComparison.OrdinalIgnoreCase);
+            swatch.BorderThickness = new Thickness(selected ? 3 : 1);
             swatch.BorderBrush = ParseColor(selected ? "#0067C0" : "#33000000");
             check.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
         }
@@ -635,6 +707,11 @@ public partial class NoteWindow : Window
     private void MenuColor_Click(object sender, RoutedEventArgs e)
     {
         if (sender is MenuItem { Tag: string color }) SetColor(color);
+    }
+
+    private void MenuTextColor_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Tag: string color }) SetTextColor(color);
     }
 
     private void MenuOpacity_Click(object sender, RoutedEventArgs e)
@@ -676,6 +753,14 @@ public partial class NoteWindow : Window
         ApplyTheme();
         RefreshColorFlyout();
         RunDb(() => _noteService.Update(_note.Id, color: color));
+    }
+
+    private void SetTextColor(string color)
+    {
+        _note.TextColor = color;
+        ApplyTheme();
+        RefreshColorFlyout();
+        RunDb(() => _noteService.Update(_note.Id, textColor: color));
     }
 
     private void FontDown_Click(object sender, RoutedEventArgs e) => SetFontSize(_note.FontSize - 2);
@@ -746,6 +831,115 @@ public partial class NoteWindow : Window
         {
             Log.Error("copy " + _note.Id, ex);
         }
+    }
+
+    // ─── Export ───────────────────────────────────────────────
+
+    private void Export_Click(object sender, RoutedEventArgs e) => ExportImage();
+
+    private void MenuExport_Click(object sender, RoutedEventArgs e) => ExportImage();
+
+    private void Settings_Click(object sender, RoutedEventArgs e) => SettingsRequested?.Invoke();
+
+    /// <summary>
+    /// Saves just the colored body (no title/footer chrome) as a PNG. The image
+    /// grows to fit the whole note, and carries a very small 50%-opacity stamp.
+    /// </summary>
+    private void ExportImage()
+    {
+        Flush();
+
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Save note as image",
+            Filter = "PNG image|*.png",
+            DefaultExt = ".png",
+            AddExtension = true,
+            FileName = SuggestImageName()
+        };
+
+        if (dialog.ShowDialog(this) != true) return;
+
+        try
+        {
+            var bitmap = RenderBodyImage();
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(bitmap));
+
+            using var stream = File.Create(dialog.FileName);
+            encoder.Save(stream);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("export " + _note.Id, ex);
+            System.Windows.MessageBox.Show(this,
+                "Could not save the image.\n\n" + ex.Message,
+                "WowSticky", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private string SuggestImageName()
+    {
+        var name = string.IsNullOrWhiteSpace(_note.Title) ? "WowSticky note" : _note.Title.Trim();
+        foreach (var invalid in Path.GetInvalidFileNameChars())
+            name = name.Replace(invalid, '-');
+        name = name.Trim();
+        if (name.Length == 0) name = "WowSticky note";
+        if (name.Length > 60) name = name[..60];
+        return $"{name} {DateTime.Now:yyyy-MM-dd HHmm}.png";
+    }
+
+    private BitmapSource RenderBodyImage()
+    {
+        const double dpi = 96;
+
+        var pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        var width = Math.Max(160, BodyArea.ActualWidth > 0 ? BodyArea.ActualWidth : Width);
+        var typeface = new Typeface(new System.Windows.Media.FontFamily("Segoe UI"),
+            FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+        var textColor = ParseColorValue(_note.TextColor);
+
+        var text = new FormattedText(
+            ContentBox.Text ?? string.Empty,
+            CultureInfo.CurrentUICulture,
+            System.Windows.FlowDirection.LeftToRight,
+            typeface,
+            _note.FontSize,
+            new SolidColorBrush(textColor),
+            pixelsPerDip)
+        {
+            MaxTextWidth = Math.Max(40, width - 32)
+        };
+
+        // Small, half-transparent stamp so shared images still credit the app
+        // without getting in the way of the note itself.
+        var stamp = new FormattedText(
+            "Generated with WowSticky",
+            CultureInfo.CurrentUICulture,
+            System.Windows.FlowDirection.LeftToRight,
+            typeface,
+            8,
+            new SolidColorBrush(WinColor.FromArgb(128, textColor.R, textColor.G, textColor.B)),
+            pixelsPerDip);
+
+        var bodyHeight = BodyArea.ActualHeight > 0 ? BodyArea.ActualHeight : Height - 80;
+        var height = Math.Max(120, Math.Max(bodyHeight, text.Height + 24 + stamp.Height + 10));
+
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(ParseColor(_note.Color), null, new Rect(0, 0, width, height));
+            dc.DrawText(text, new System.Windows.Point(16, 12));
+            dc.DrawText(stamp, new System.Windows.Point(width - stamp.Width - 12, height - stamp.Height - 8));
+        }
+
+        var bitmap = new RenderTargetBitmap(
+            Math.Max(1, (int)Math.Ceiling(width)),
+            Math.Max(1, (int)Math.Ceiling(height)),
+            dpi, dpi, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        bitmap.Freeze();
+        return bitmap;
     }
 
     // ─── Reminder ─────────────────────────────────────────────

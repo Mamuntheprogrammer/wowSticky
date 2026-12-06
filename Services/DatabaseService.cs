@@ -68,7 +68,8 @@ public class DatabaseService
                 folderId TEXT NOT NULL,
                 title TEXT NOT NULL DEFAULT '',
                 content TEXT NOT NULL DEFAULT '',
-                color TEXT NOT NULL DEFAULT '#FFE066',
+                color TEXT NOT NULL DEFAULT '#F5F0E8',
+                textColor TEXT NOT NULL DEFAULT '#000000',
                 opacity REAL NOT NULL DEFAULT 1.0,
                 width REAL NOT NULL DEFAULT 280,
                 height REAL NOT NULL DEFAULT 320,
@@ -92,6 +93,7 @@ public class DatabaseService
         AddColumnIfMissing(conn, "notes", "reminderNextAt", "TEXT");
         AddColumnIfMissing(conn, "notes", "reminderInterval", "TEXT NOT NULL DEFAULT 'once'");
         AddColumnIfMissing(conn, "notes", "alwaysOnTop", "INTEGER NOT NULL DEFAULT 1");
+        AddColumnIfMissing(conn, "notes", "textColor", "TEXT NOT NULL DEFAULT '#000000'");
 
         // Indexes: folder switching, reminder sweeps, trash counts and search all
         // hit these instead of scanning the whole table.
@@ -101,7 +103,7 @@ public class DatabaseService
             CREATE INDEX IF NOT EXISTS idx_notes_trashed ON notes(trashed, updatedAt);
             CREATE INDEX IF NOT EXISTS idx_notes_updated ON notes(updatedAt);
             CREATE INDEX IF NOT EXISTS idx_folders_name ON folders(name COLLATE NOCASE);
-            PRAGMA user_version = 2;
+            PRAGMA user_version = 3;
             """;
         cmd.ExecuteNonQuery();
     }

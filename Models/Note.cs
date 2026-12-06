@@ -6,7 +6,8 @@ public class Note
     public string FolderId { get; set; } = "";
     public string Title { get; set; } = "";
     public string Content { get; set; } = "";
-    public string Color { get; set; } = "#FFE066";
+    public string Color { get; set; } = "#F5F0E8";
+    public string TextColor { get; set; } = "#000000";
     public double Opacity { get; set; } = 0.95;
     public double Width { get; set; } = 340;
     public double Height { get; set; } = 380;

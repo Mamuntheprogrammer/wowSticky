@@ -5,8 +5,24 @@ public static class Log
 {
     private static readonly object Gate = new();
 
-    public static string AppDataDir { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WowSticky");
+    /// <summary>
+    /// Data folder. WOWSTICKY_DATA_DIR lets a test run use its own database so
+    /// UI checks never touch the notes a person is actually using.
+    /// </summary>
+    public static string AppDataDir { get; } = ResolveAppDataDir();
+
+    private static string ResolveAppDataDir()
+    {
+        var overrideDir = Environment.GetEnvironmentVariable("WOWSTICKY_DATA_DIR");
+        if (!string.IsNullOrWhiteSpace(overrideDir))
+        {
+            try { return Path.GetFullPath(overrideDir); }
+            catch { return overrideDir; }
+        }
+
+        return Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WowSticky");
+    }
 
     public static string ErrorFile => Path.Combine(AppDataDir, "error.log");
 
