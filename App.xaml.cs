@@ -403,10 +403,6 @@ public partial class App
         try { return _folderService.GetByPath(path)?.Id; } catch { return null; }
     }
 
-    private static bool IsDesktopNote(NoteWindow window, string? desktopFolderId) =>
-        desktopFolderId is not null &&
-        string.Equals(window.FolderId, desktopFolderId, StringComparison.Ordinal);
-
     /// <summary>Last folder shown, else the Desktop. Null when neither exists.</summary>
     private string? GetFallbackFolder()
     {
@@ -624,10 +620,12 @@ public partial class App
         {
             if (path == null)
             {
-                // Desktop notes are exempt: they stay visible when another
-                // app is in front, like ordinary desktop sticky notes.
+                // No Explorer folder is active. Folder notes hide, while
+                // Desktop notes come back on screen, like ordinary desktop
+                // sticky notes.
                 _currentFolder = null;
-                HideAllNotesExceptDesktop();
+                HideAllNotes();
+                ShowDesktopNotes();
                 UpdateTrayState();
                 return;
             }
@@ -653,14 +651,13 @@ public partial class App
         var notes = _noteService.GetByFolder(folder.Id);
         var ids = notes.Select(n => n.Id).ToHashSet(StringComparer.Ordinal);
 
-        // Hide notes from other folders, but leave Desktop notes alone. They
-        // are the one exception to folder-aware hiding.
-        var desktopFolderId = DesktopFolderId();
+        // Hide every note that does not belong to the active folder, Desktop
+        // notes included. Desktop notes are only exempt while no Explorer
+        // folder is active (see ApplyFolder(null)).
         foreach (var window in _noteWindows.Values)
         {
             if (ids.Contains(window.NoteId)) continue;
             if (_reminderActiveNoteIds.Contains(window.NoteId)) continue;
-            if (IsDesktopNote(window, desktopFolderId)) continue;
             window.Hide();
         }
 
@@ -691,22 +688,18 @@ public partial class App
 
         if (_currentFolder == null)
         {
-            var path = _explorerWatcher?.CurrentPath ?? GetFallbackFolder();
-            if (!string.IsNullOrEmpty(path))
-            {
-                ApplyFolder(path);
-                ShowDesktopNotes();
-                return;
-            }
-
+            // No Explorer folder is active, so Desktop notes are the ones on
+            // screen. Folder notes stay hidden until their folder opens.
             ShowDesktopNotes();
-            ShowBalloon("No folder active",
-                "Open a folder in File Explorer and WowSticky will follow it.", 2500);
+            if (DesktopFolderId() == null)
+            {
+                ShowBalloon("No folder active",
+                    "Open a folder in File Explorer and WowSticky will follow it.", 2500);
+            }
             return;
         }
 
         OpenFolderNotes(_currentFolder);
-        ShowDesktopNotes();
     }
 
     /// <summary>
@@ -739,18 +732,6 @@ public partial class App
         {
             if (!_reminderActiveNoteIds.Contains(window.NoteId))
                 window.Hide();
-        }
-    }
-
-    /// <summary>Hides folder notes but keeps Desktop notes on screen.</summary>
-    private void HideAllNotesExceptDesktop()
-    {
-        var desktopFolderId = DesktopFolderId();
-        foreach (var window in _noteWindows.Values)
-        {
-            if (_reminderActiveNoteIds.Contains(window.NoteId)) continue;
-            if (IsDesktopNote(window, desktopFolderId)) continue;
-            window.Hide();
         }
     }
 
@@ -833,7 +814,7 @@ public partial class App
     /// <summary>
     /// Creates a note on the Desktop without needing an Explorer window. It
     /// uses the same Desktop folder as the Explorer menu, so both notes behave
-    /// the same way: they stay visible when folder notes hide.
+    /// the same way: visible on the Desktop, hidden once another folder opens.
     /// </summary>
     private void CreateDesktopNote()
     {

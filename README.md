@@ -23,7 +23,7 @@ WowSticky lives in your system tray and automatically shows notes for whichever 
 | **System Tray** | Runs quietly in the notification area: left-click shows notes, double-click searches, right-click for every control |
 | **Tray Status** | The tray menu shows the active folder and the number of notes in Trash |
 | **New Note Here** | Create a note for the current Explorer folder from the tray menu |
-| **Desktop Notes** | Create a note on the Desktop from the tray without opening Explorer; Desktop notes stay visible when folder notes hide |
+| **Desktop Notes** | Create a note on the Desktop from the tray without opening Explorer; Desktop notes stay visible while no folder is open and hide when you switch to another folder |
 | **Hide All** | Hide every note from the tray menu or toggle them with the global hotkey |
 | **Native Chrome** | Standard Windows title and footer bars around a colored note body |
 | **Drag & Resize** | Drag the title strip or footer to move; grab any edge or corner to resize |
