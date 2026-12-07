@@ -695,15 +695,42 @@ public partial class App
             if (!string.IsNullOrEmpty(path))
             {
                 ApplyFolder(path);
+                ShowDesktopNotes();
                 return;
             }
 
+            ShowDesktopNotes();
             ShowBalloon("No folder active",
                 "Open a folder in File Explorer and WowSticky will follow it.", 2500);
             return;
         }
 
         OpenFolderNotes(_currentFolder);
+        ShowDesktopNotes();
+    }
+
+    /// <summary>
+    /// Brings Desktop notes back after Hide Notes or an individual dismiss.
+    /// They are not tied to the active Explorer folder, so they always return.
+    /// </summary>
+    private void ShowDesktopNotes()
+    {
+        var folderId = DesktopFolderId();
+        if (folderId == null) return;
+
+        List<Note> notes;
+        try { notes = _noteService.GetByFolder(folderId); }
+        catch { return; }
+
+        foreach (var note in notes)
+        {
+            if (_dismissedNoteIds.Contains(note.Id)) continue;
+
+            if (_noteWindows.TryGetValue(note.Id, out var existing))
+                ShowNote(existing);
+            else
+                CreateNoteWindow(note, activate: false);
+        }
     }
 
     private void HideAllNotes()
