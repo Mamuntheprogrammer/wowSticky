@@ -27,7 +27,6 @@ public partial class App
     private WinForms.ContextMenuStrip _trayMenu = null!;
     private WinForms.ToolStripMenuItem _folderItem = null!;
     private WinForms.ToolStripMenuItem _newNoteItem = null!;
-    private WinForms.ToolStripMenuItem _showItem = null!;
     private WinForms.ToolStripMenuItem _hideItem = null!;
     private WinForms.ToolStripMenuItem _trashItem = null!;
 
@@ -45,6 +44,7 @@ public partial class App
 
     private volatile bool _stopping;
     private bool _cleanedUp;
+    private bool _ownsInstance;
     private bool _hotkeyRegistered;
 
     private const int WM_HOTKEY = 0x0312;
@@ -76,6 +76,7 @@ public partial class App
         var newNotePath = GetNewNotePath(e.Args);
 
         _singleInstanceMutex = new Mutex(true, "WowSticky-SingleInstance", out var firstInstance);
+        _ownsInstance = firstInstance;
         if (!firstInstance)
         {
             SignalExistingInstance(newNotePath);
@@ -374,11 +375,38 @@ public partial class App
 
     // ─── Tray Icon ────────────────────────────────────────────
 
-    /// <summary>
-    /// First note window costs a few hundred ms (BAML load, WPF init, shadow
-    /// shader compile). Build one invisible window at startup so the first
-    /// Explorer folder switch feels instant instead of stalling.
-    /// </summary>
+    /// <summary>Desktop folder path in the same normalized form Explorer reports.</summary>
+    private static string DesktopPath()
+    {
+        try
+        {
+            var path = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+            if (!string.IsNullOrWhiteSpace(path)) return NormalizeFolderPath(path);
+        }
+        catch { }
+        return "";
+    }
+
+    private static string NormalizeFolderPath(string path)
+    {
+        try { path = Path.GetFullPath(path); } catch { }
+        path = path.TrimEnd('\\', '/');
+        if (path.Length == 2 && path[1] == ':') path += "\\";
+        return path;
+    }
+
+    /// <summary>The Desktop folder row, if any notes have ever been made there.</summary>
+    private string? DesktopFolderId()
+    {
+        var path = DesktopPath();
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        try { return _folderService.GetByPath(path)?.Id; } catch { return null; }
+    }
+
+    private static bool IsDesktopNote(NoteWindow window, string? desktopFolderId) =>
+        desktopFolderId is not null &&
+        string.Equals(window.FolderId, desktopFolderId, StringComparison.Ordinal);
+
     /// <summary>Last folder shown, else the Desktop. Null when neither exists.</summary>
     private string? GetFallbackFolder()
     {
@@ -412,6 +440,11 @@ public partial class App
         timer.Start();
     }
 
+    /// <summary>
+    /// First note window costs a few hundred ms (BAML load, WPF init, shadow
+    /// shader compile). Build one invisible window at startup so the first
+    /// Explorer folder switch feels instant instead of stalling.
+    /// </summary>
     private void WarmUpNoteWindow()
     {
         var watch = Stopwatch.StartNew();
@@ -460,9 +493,10 @@ public partial class App
             "New Note Here", null, (_, _) => CreateNewNote());
         _trayMenu.Items.Add(_newNoteItem);
 
-        _showItem = new WinForms.ToolStripMenuItem(
-            "Show Notes", null, (_, _) => ShowAllNotes());
-        _trayMenu.Items.Add(_showItem);
+        // Works without any Explorer window open: the note belongs to the
+        // Desktop folder, so it does not hide when other notes do.
+        _trayMenu.Items.Add(new WinForms.ToolStripMenuItem(
+            "New Desktop Note", null, (_, _) => CreateDesktopNote()));
 
         _hideItem = new WinForms.ToolStripMenuItem(
             "Hide Notes", null, (_, _) => HideAllNotes());
@@ -528,8 +562,9 @@ public partial class App
             ? "📁 " + ShortenPath(_currentFolder.Name)
             : "No folder active";
 
-        _showItem.Enabled = _currentFolder != null;
-        _newNoteItem.Enabled = true;
+        // "New Note Here" follows the active Explorer folder. With no folder
+        // open, use the dedicated Desktop item instead.
+        _newNoteItem.Enabled = _currentFolder != null;
         _hideItem.Enabled = _noteWindows.Values.Any(w => w.IsVisible);
 
         var trashCount = 0;
@@ -589,8 +624,10 @@ public partial class App
         {
             if (path == null)
             {
+                // Desktop notes are exempt: they stay visible when another
+                // app is in front, like ordinary desktop sticky notes.
                 _currentFolder = null;
-                HideAllNotes();
+                HideAllNotesExceptDesktop();
                 UpdateTrayState();
                 return;
             }
@@ -616,10 +653,15 @@ public partial class App
         var notes = _noteService.GetByFolder(folder.Id);
         var ids = notes.Select(n => n.Id).ToHashSet(StringComparer.Ordinal);
 
+        // Hide notes from other folders, but leave Desktop notes alone. They
+        // are the one exception to folder-aware hiding.
+        var desktopFolderId = DesktopFolderId();
         foreach (var window in _noteWindows.Values)
         {
-            if (!ids.Contains(window.NoteId) && !_reminderActiveNoteIds.Contains(window.NoteId))
-                window.Hide();
+            if (ids.Contains(window.NoteId)) continue;
+            if (_reminderActiveNoteIds.Contains(window.NoteId)) continue;
+            if (IsDesktopNote(window, desktopFolderId)) continue;
+            window.Hide();
         }
 
         var shown = 0;
@@ -670,6 +712,18 @@ public partial class App
         {
             if (!_reminderActiveNoteIds.Contains(window.NoteId))
                 window.Hide();
+        }
+    }
+
+    /// <summary>Hides folder notes but keeps Desktop notes on screen.</summary>
+    private void HideAllNotesExceptDesktop()
+    {
+        var desktopFolderId = DesktopFolderId();
+        foreach (var window in _noteWindows.Values)
+        {
+            if (_reminderActiveNoteIds.Contains(window.NoteId)) continue;
+            if (IsDesktopNote(window, desktopFolderId)) continue;
+            window.Hide();
         }
     }
 
@@ -746,6 +800,33 @@ public partial class App
         catch (Exception ex)
         {
             Log.Error("new-note", ex);
+        }
+    }
+
+    /// <summary>
+    /// Creates a note on the Desktop without needing an Explorer window. It
+    /// uses the same Desktop folder as the Explorer menu, so both notes behave
+    /// the same way: they stay visible when folder notes hide.
+    /// </summary>
+    private void CreateDesktopNote()
+    {
+        try
+        {
+            var path = DesktopPath();
+            if (string.IsNullOrWhiteSpace(path)) path = "C:\\";
+
+            var folder = _folderService.GetOrCreate(path);
+            var (x, y) = NextNotePosition();
+            var note = _noteService.Create(folder.Id, x, y);
+            _dismissedNoteIds.Remove(note.Id);
+
+            var window = CreateNoteWindow(note, activate: true);
+            window.FocusContent();
+            UpdateTrayState();
+        }
+        catch (Exception ex)
+        {
+            Log.Error("new-desktop-note", ex);
         }
     }
 
@@ -882,6 +963,13 @@ public partial class App
 
         var window = new SearchWindow(_noteService);
         window.OpenRequested += note => ShowNoteById(note.Id, activate: true);
+        window.Deleted += id =>
+        {
+            OnNoteDismissed(id);
+            if (_noteWindows.TryGetValue(id, out var noteWindow))
+                noteWindow.Close();
+            UpdateTrayState();
+        };
         window.Closed += (_, _) => _searchWindow = null;
         _searchWindow = window;
         window.Show();
@@ -1000,7 +1088,13 @@ public partial class App
         try { _settingsService?.Save(); } catch { }
         try { _reminderService?.Stop(); } catch { }
         try { _explorerWatcher?.Stop(); } catch { }
-        try { ExplorerIntegration.Unregister(); } catch { }
+
+        // A second launch only forwards its request and exits. It must not
+        // remove the running instance's Explorer menu or release its mutex.
+        if (_ownsInstance)
+        {
+            try { ExplorerIntegration.Unregister(); } catch { }
+        }
 
         try { _showEvent?.Set(); } catch { }
 
@@ -1043,7 +1137,10 @@ public partial class App
         try { _trayIconImage?.Dispose(); } catch { }
         try { _showEvent?.Dispose(); } catch { }
 
-        try { _singleInstanceMutex?.ReleaseMutex(); } catch { }
+        if (_ownsInstance)
+        {
+            try { _singleInstanceMutex?.ReleaseMutex(); } catch { }
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)

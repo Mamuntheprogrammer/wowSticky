@@ -14,6 +14,7 @@ public partial class SearchWindow : Window
     private int _searchVersion;
 
     public event Action<Note>? OpenRequested;
+    public event Action<string>? Deleted;
 
     public SearchWindow(NoteService notes)
     {
@@ -63,7 +64,7 @@ public partial class SearchWindow : Window
             StatusText.Text = results.Count == 1
                 ? "1 note"
                 : $"{results.Count} notes";
-            UpdateOpenButton();
+            UpdateButtons();
         }
         catch (Exception ex)
         {
@@ -78,9 +79,14 @@ public partial class SearchWindow : Window
 
     private NoteSearchResult? Selected => ResultsList.SelectedItem as NoteSearchResult;
 
-    private void UpdateOpenButton() { /* the footer button is always available */ }
+    private void UpdateButtons()
+    {
+        var hasSelection = Selected != null;
+        OpenBtn.IsEnabled = hasSelection;
+        DeleteBtn.IsEnabled = hasSelection;
+    }
 
-    private void ResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e) { }
+    private void ResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateButtons();
 
     private void OpenSelected()
     {
@@ -93,6 +99,35 @@ public partial class SearchWindow : Window
         if (Selected == null) return;
         OpenSelected();
         Close();
+    }
+
+    private async void Delete_Click(object sender, RoutedEventArgs e) =>
+        await DeleteSelectedAsync();
+
+    private async Task DeleteSelectedAsync()
+    {
+        var selected = Selected;
+        if (selected == null) return;
+
+        if (System.Windows.MessageBox.Show(this,
+                $"Do you want to delete \"{selected.Note.DisplayTitle}\"?\n\n" +
+                "It moves to Trash, where you can restore it.",
+                "Delete note", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+                MessageBoxResult.No) != MessageBoxResult.Yes)
+            return;
+
+        try
+        {
+            _notes.Trash(selected.Note.Id);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("search-delete", ex);
+            return;
+        }
+
+        Deleted?.Invoke(selected.Note.Id);
+        await RunSearchAsync();
     }
 
     private void ResultsList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
@@ -136,12 +171,17 @@ public partial class SearchWindow : Window
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
-    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    private async void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Escape)
         {
             Close();
             e.Handled = true;
+        }
+        else if (e.Key == Key.Delete && !QueryBox.IsKeyboardFocusWithin && Selected != null)
+        {
+            e.Handled = true;
+            await DeleteSelectedAsync();
         }
     }
 }

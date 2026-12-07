@@ -136,6 +136,7 @@ public partial class NoteWindow : Window
     public event Action? SettingsRequested;
 
     public string NoteId => _note.Id;
+    public string FolderId => _note.FolderId;
     public bool IsTrashed { get; private set; }
 
     // ─── Resize via Thumb controls ──────────────────────────

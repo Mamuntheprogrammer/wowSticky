@@ -71,6 +71,10 @@
             </Setter>
         </Style>
 
+        <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+            <Setter Property="Foreground" Value="#C92A2A"/>
+        </Style>
+
         <Style TargetType="ListBoxItem">
             <Setter Property="Margin" Value="0,0,0,6"/>
             <Setter Property="Padding" Value="0"/>
@@ -188,8 +192,13 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <TextBlock Text="Enter opens  ·  Esc closes" FontSize="10"
                            Foreground="#8A8A8A" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                <Button Content="Open note" Style="{StaticResource PrimaryButton}"
-                        Click="Open_Click"/>
+                <Button x:Name="DeleteBtn" Content="Delete"
+                        Style="{StaticResource DangerButton}"
+                        IsEnabled="False" Margin="0,0,8,0"
+                        Click="Delete_Click"/>
+                <Button x:Name="OpenBtn" Content="Open note"
+                        Style="{StaticResource PrimaryButton}"
+                        IsEnabled="False" Click="Open_Click"/>
             </StackPanel>
         </Grid>
     </Grid>

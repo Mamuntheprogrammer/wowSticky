@@ -2,7 +2,7 @@
 
 **A sticky-note app that follows folders in Windows Explorer.**
 
-WowSticky lives in your system tray and automatically shows notes for whichever folder you're currently browsing in Explorer. Switch to a different folder and its notes appear; switch away and they hide. Notes feel native and stay fast, with colored note bodies on standard Windows chrome.
+WowSticky lives in your system tray and automatically shows notes for whichever folder you're currently browsing in Explorer. Switch to a different folder and its notes appear; switch away and they hide. Desktop notes are the exception: they stay on screen even when you switch to another app, and you can create one from the tray without opening Explorer. Notes feel native and stay fast, with colored note bodies on standard Windows chrome.
 
 ---
 
@@ -23,7 +23,8 @@ WowSticky lives in your system tray and automatically shows notes for whichever 
 | **System Tray** | Runs quietly in the notification area: left-click shows notes, double-click searches, right-click for every control |
 | **Tray Status** | The tray menu shows the active folder and the number of notes in Trash |
 | **New Note Here** | Create a note for the current Explorer folder from the tray menu |
-| **Show / Hide All** | Show or hide every note at once from the tray or with the global hotkey |
+| **Desktop Notes** | Create a note on the Desktop from the tray without opening Explorer; Desktop notes stay visible when folder notes hide |
+| **Hide All** | Hide every note from the tray menu or toggle them with the global hotkey |
 | **Native Chrome** | Standard Windows title and footer bars around a colored note body |
 | **Drag & Resize** | Drag the title strip or footer to move; grab any edge or corner to resize |
 | **Pin & Lock** | Pin locks the note's position; Lock makes the title and body read-only |
@@ -37,12 +38,12 @@ WowSticky lives in your system tray and automatically shows notes for whichever 
 | **Duplicate Note** | Clone a note, including its text and colors |
 | **Copy All Text** | Copy the whole note to the clipboard in one action |
 | **Export as Image** | Save just the colored note body as a PNG with a subtle WowSticky stamp |
-| **Search Everywhere** | Search titles and body text across every folder; open results with Enter or a double-click |
-| **Delete Confirmation** | Deleting a note asks first, then moves it to Trash so it can be restored |
+| **Search Everywhere** | Search titles and body text across every folder; open or delete results from the window |
+| **Delete Confirmation** | Deleting a note from the note footer or Search asks first, then moves it to Trash so it can be restored |
 | **Trash & Restore** | Restore notes, delete one forever, or empty the whole Trash |
 | **Reminders** | Per-note date and time reminders with once, daily, monthly, and first/last-day repeats |
 | **Reminder Popup** | Centered popup with the note's title, text, folder, color theme, and a ringing sound |
-| **Explorer Menu** | Right-click a folder, folder background, or the desktop and choose **New WowSticky Note** |
+| **Explorer Menu** | Right-click a folder, folder background, or the desktop and choose **Create WowSticky note** |
 | **Settings Anywhere** | Gear button in the note footer, or Settings from the tray |
 | **Startup Option** | Optional launch with Windows, running quietly in the tray |
 | **Local Data** | Notes stay on your PC in a local SQLite database; open the folder from the tray |
@@ -58,8 +59,10 @@ WowSticky lives in your system tray and automatically shows notes for whichever 
 | Show notes | Left-click the tray icon |
 | Search notes | Double-click the tray icon, or tray menu → **Search Notes…** |
 | New note for the current folder | Tray menu → **New Note Here** |
+| New note on the Desktop | Tray menu → **New Desktop Note** (works without Explorer) |
 | Note menu | Right-click a note |
 | Search results | `Enter` opens, `↑` / `↓` moves, `Esc` closes |
+| Delete from Search | Select a result, then click **Delete** or press `Delete` |
 | Hide a note | Minimize or close button on the note |
 
 ### Where your notes live
