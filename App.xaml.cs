@@ -27,7 +27,7 @@ public partial class App
     private WinForms.ContextMenuStrip _trayMenu = null!;
     private WinForms.ToolStripMenuItem _folderItem = null!;
     private WinForms.ToolStripMenuItem _newNoteItem = null!;
-    private WinForms.ToolStripMenuItem _hideItem = null!;
+    private WinForms.ToolStripMenuItem _notesToggleItem = null!;
     private WinForms.ToolStripMenuItem _trashItem = null!;
 
     private readonly Dictionary<string, NoteWindow> _noteWindows = new();
@@ -494,9 +494,12 @@ public partial class App
         _trayMenu.Items.Add(new WinForms.ToolStripMenuItem(
             "New Desktop Note", null, (_, _) => CreateDesktopNote()));
 
-        _hideItem = new WinForms.ToolStripMenuItem(
-            "Hide Notes", null, (_, _) => HideAllNotes());
-        _trayMenu.Items.Add(_hideItem);
+        // One item that flips between showing and hiding, so there is always a
+        // way back from "Hide Notes". It shows the current folder's notes, or
+        // the Desktop notes when no Explorer folder is active.
+        _notesToggleItem = new WinForms.ToolStripMenuItem(
+            "Show Notes", null, (_, _) => ToggleAllNotes());
+        _trayMenu.Items.Add(_notesToggleItem);
 
         _trayMenu.Items.Add(new WinForms.ToolStripMenuItem(
             "Search Notes…", null, (_, _) => OpenSearch()));
@@ -561,7 +564,9 @@ public partial class App
         // "New Note Here" follows the active Explorer folder. With no folder
         // open, use the dedicated Desktop item instead.
         _newNoteItem.Enabled = _currentFolder != null;
-        _hideItem.Enabled = _noteWindows.Values.Any(w => w.IsVisible);
+        _notesToggleItem.Text = _noteWindows.Values.Any(w => w.IsVisible)
+            ? "Hide Notes"
+            : "Show Notes";
 
         var trashCount = 0;
         try { trashCount = _noteService?.GetTrashCount() ?? 0; } catch { }

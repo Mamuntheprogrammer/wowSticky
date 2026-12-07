@@ -24,7 +24,7 @@ WowSticky lives in your system tray and automatically shows notes for whichever 
 | **Tray Status** | The tray menu shows the active folder and the number of notes in Trash |
 | **New Note Here** | Create a note for the current Explorer folder from the tray menu |
 | **Desktop Notes** | Create a note on the Desktop from the tray without opening Explorer; Desktop notes stay visible while no folder is open and hide when you switch to another folder |
-| **Hide All** | Hide every note from the tray menu or toggle them with the global hotkey |
+| **Show / Hide** | One tray item flips between **Show Notes** and **Hide Notes**; the global hotkey toggles too |
 | **Native Chrome** | Standard Windows title and footer bars around a colored note body |
 | **Drag & Resize** | Drag the title strip or footer to move; grab any edge or corner to resize |
 | **Pin & Lock** | Pin locks the note's position; Lock makes the title and body read-only |
@@ -56,7 +56,8 @@ WowSticky lives in your system tray and automatically shows notes for whichever 
 | Action | How |
 |---|---|
 | Show or hide all notes | `Ctrl+Shift+W` (falls back to `Ctrl+Alt+W` if taken) |
-| Show notes | Left-click the tray icon |
+| Show notes | Left-click the tray icon, or tray menu → **Show Notes** |
+| Hide notes | Tray menu → **Hide Notes** (the same item flips its label) |
 | Search notes | Double-click the tray icon, or tray menu → **Search Notes…** |
 | New note for the current folder | Tray menu → **New Note Here** |
 | New note on the Desktop | Tray menu → **New Desktop Note** (works without Explorer) |
